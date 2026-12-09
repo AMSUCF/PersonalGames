@@ -1,0 +1,92 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>Presenter — notes &amp; clock</title>
+<link rel="icon" href="data:,">
+<style>
+  @font-face { font-family: 'VT323'; src: url('fonts/VT323.woff2') format('woff2'); }
+  @font-face { font-family: 'Press Start 2P'; src: url('fonts/PressStart2P.woff2') format('woff2'); }
+  * { box-sizing: border-box; margin: 0; padding: 0; font-variant-ligatures: none; font-feature-settings: 'liga' 0, 'calt' 0; }
+  body { background: #0b0a14; color: #ece6d8; font-family: 'VT323', monospace; height: 100vh; display: grid; grid-template-rows: auto 1fr auto; }
+  header { display: flex; gap: 18px; align-items: center; justify-content: space-between; padding: 12px 18px; background: #16132a; font-family: 'Press Start 2P', monospace; font-size: 11px; color: #b8b0d8; }
+  #clock { font-size: 26px; color: #ffcc44; }
+  #pace { font-size: 11px; } #pace.ahead { color: #7fd8ff; } #pace.behind { color: #ff7a9a; }
+  main { display: grid; grid-template-columns: 2fr 1fr; gap: 18px; padding: 18px; overflow: auto; }
+  .label { font-family: 'Press Start 2P', monospace; font-size: 9px; color: #ff7a9a; letter-spacing: 1px; margin-bottom: 8px; }
+  #narration { font-size: 34px; line-height: 1.1; }
+  #lines { margin-top: 14px; font-size: 22px; color: #8a83a8; } #lines li { margin: 4px 0 4px 20px; } #lines li.now { color: #ffcc44; }
+  #notes { margin-top: 18px; font-size: 24px; color: #c8e6ff; white-space: pre-wrap; }
+  aside { border-left: 2px solid #2e2850; padding-left: 16px; font-size: 22px; color: #a99fc4; }
+  #next-what { font-size: 26px; color: #ece6d8; margin-bottom: 6px; }
+  footer { display: flex; gap: 10px; padding: 12px 18px; background: #16132a; }
+  button { font-family: 'Press Start 2P', monospace; font-size: 11px; padding: 10px 14px; background: #2e2850; color: #ece6d8; border: 0; cursor: pointer; }
+  button:hover { background: #4a4080; }
+  #wait { padding: 40px; font-size: 26px; }
+</style>
+</head>
+<body>
+<header>
+  <span id="where">PRESENTER</span>
+  <span id="pace"></span>
+  <span id="clock">00:00</span>
+</header>
+<main>
+  <section>
+    <div class="label">SAY</div>
+    <div id="narration"><span id="wait">Waiting for the deck… (open this with N from the deck window)</span></div>
+    <ol id="lines"></ol>
+    <div id="notes"></div>
+  </section>
+  <aside>
+    <div class="label">NEXT</div>
+    <div id="next-what"></div>
+    <div id="next-line"></div>
+  </aside>
+</main>
+<footer>
+  <button data-dir="prev">◀ BACK</button>
+  <button data-dir="next">NEXT ▶</button>
+  <button data-dir="blackout">BLACKOUT</button>
+  <button id="reset">RESET CLOCK</button>
+</footer>
+<script>
+  // Talks to the deck window that opened it (works over http:// and file://). Keys here drive the deck.
+  const deck = window.opener;
+  const $ = (id) => document.getElementById(id);
+  let t0 = Date.now(), state = null;
+  const send = (dir, extra) => deck && !deck.closed && deck.postMessage(Object.assign({ type: 'deck-nav', dir }, extra || {}), '*');
+  const mmss = (s) => `${String(Math.floor(s / 60)).padStart(2, '0')}:${String(Math.floor(s % 60)).padStart(2, '0')}`;
+  window.addEventListener('message', (e) => {
+    const d = e.data;
+    if (!d || d.type !== 'deck-state') return;
+    state = d;
+    $('where').textContent = `${d.title} · SCENE ${d.index}/${d.total}${d.steps > 1 ? ` · STEP ${d.step + 1}/${d.steps}` : ''} · ${d.section || d.room || ''}`;
+    $('narration').textContent = d.narration || '(no narration)';
+    $('lines').innerHTML = d.lines && d.lines.length > 1 ? d.lines.map((l, i) => `<li class="${i === d.step ? 'now' : ''}">${l}</li>`).join('') : '';
+    $('notes').textContent = d.notes || '';
+    $('next-what').textContent = d.next ? `${d.next.section ? d.next.section + ' · ' : ''}${d.next.what}` : 'END';
+    $('next-line').textContent = d.next ? d.next.line : '';
+    tick();
+  });
+  function tick() {
+    const el = (Date.now() - t0) / 1000;
+    $('clock').textContent = mmss(el);
+    if (state && state.talkMinutes) {
+      const diff = el - state.expectedAt;
+      $('pace').textContent = `PLAN ${mmss(state.expectedAt)} / ${state.talkMinutes}:00 · ${Math.abs(diff) < 20 ? 'ON PACE' : diff > 0 ? mmss(diff) + ' BEHIND' : mmss(-diff) + ' AHEAD'}`;
+      $('pace').className = Math.abs(diff) < 20 ? '' : diff > 0 ? 'behind' : 'ahead';
+    }
+  }
+  setInterval(tick, 1000);
+  document.querySelectorAll('[data-dir]').forEach(b => b.addEventListener('click', () => send(b.dataset.dir)));
+  $('reset').addEventListener('click', () => { t0 = Date.now(); tick(); });
+  document.addEventListener('keydown', (e) => {
+    if (['ArrowRight', 'ArrowDown', 'PageDown', ' ', 'Enter'].includes(e.key)) { e.preventDefault(); send('next'); }
+    if (['ArrowLeft', 'ArrowUp', 'PageUp', 'Backspace'].includes(e.key)) { e.preventDefault(); send('prev'); }
+    if (['b', 'B', '.'].includes(e.key)) send('blackout');
+  });
+  send('hello');
+</script>
+</body>
+</html>

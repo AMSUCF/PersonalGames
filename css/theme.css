@@ -1,0 +1,134 @@
+/* ============================================================
+   theme.css  (PER DECK — the look)
+   Personal Games: the chrome changes with every tool.
+   The engine sets body[data-room], so each room restyles the
+   HUD (as that tool's menu bar) and the narration box (as the
+   place that tool keeps its words): a command line, a message
+   box, an actions panel, a page of source, a passage, a prompt.
+   ============================================================ */
+
+:root {
+  --ink: #f2eadb;
+  --dim: #a99fc4;
+  --accent: #ffcc44;
+  --accent-2: #7fd8ff;
+  --accent-3: #ff7a9a;
+  --font-display: 'Press Start 2P', monospace;
+  --font-body: 'VT323', monospace;
+  --fs: 30px;
+  --panel-bg: rgba(12, 10, 26, 0.94);
+  --panel-edge: #8a7ac8;
+  --console-bg: #0b0a18;
+  --console-edge: #8a7ac8;
+  --hud-bg: rgba(6, 5, 14, 0.86);
+  --hud-ink: #b8b0d8;
+  --hud-hot: #ffcc44;
+  --hud-hot-ink: #0a0814;
+}
+
+/* ---------- HUD: room name · timeline · counter ---------- */
+#hud { background: var(--hud-bg); color: var(--hud-ink); }
+#hud-left, #hud-right { min-width: 330px; }
+#hud-mark { color: var(--hud-hot); }
+#section-nav { gap: 4px; }
+#section-nav button { color: var(--hud-ink); border-color: transparent; opacity: 0.6; padding: 5px 6px; }
+#section-nav button.active { opacity: 1; color: var(--hud-hot-ink); background: var(--hud-hot); border-color: var(--hud-hot); }
+#crt { display: none; }
+body[data-room="logo"] #crt, body[data-room="terminal"] #crt { display: block; }
+
+/* ---------- narration: the default box (quilt, line-up, outputs) ---------- */
+body.narration-window #console {
+  left: 140px; width: 1000px; bottom: 22px; top: auto; height: 100px; padding: 12px 18px;
+  grid-template-columns: auto 1fr auto; grid-template-rows: 1fr; gap: 0 14px;
+  background: var(--console-bg); border: 2px solid var(--console-edge); box-shadow: 6px 6px 0 rgba(0, 0, 0, 0.6);
+}
+#speaker { display: block; width: 0; overflow: hidden; padding: 0; margin-right: -14px; }
+#dialogue-text { --dialogue-fs: 34px; white-space: pre-wrap; line-height: 1.08; }
+#controls { gap: 6px; }
+#controls button { width: 32px; height: 28px; font-size: 11px; color: var(--dim); border-width: 1px; opacity: 0.75; }
+
+/* ---------- 1967 · Logo: a phosphor command line ---------- */
+body[data-room="logo"] { --hud-bg: #020a04; --hud-ink: #2f8f4c; --hud-hot: #7dffa0; --hud-hot-ink: #020a04; }
+body[data-room="logo"] #console { left: 0; width: 1280px; bottom: 0; height: 132px; padding: 16px 28px; background: #020a04; border: 0; border-top: 2px solid #1f5a2a; box-shadow: none; }
+body[data-room="logo"] #speaker { width: auto; margin-right: 0; font-family: var(--font-body); font-size: 40px; line-height: 1; padding: 0; color: #7dffa0; }
+body[data-room="logo"] #dialogue-text { --dialogue-fs: 40px; color: #7dffa0; text-shadow: 0 0 10px rgba(125, 255, 160, 0.55); }
+body[data-room="logo"] #dialogue-text.typing::after { color: #7dffa0; }
+body[data-room="logo"] #controls button { color: #2f8f4c; }
+
+/* ---------- 1987 · HyperCard: the message box ---------- */
+body[data-room="hypercard"] { --hud-bg: #ffffff; --hud-ink: #000000; --hud-hot: #000000; --hud-hot-ink: #ffffff; }
+body[data-room="hypercard"] #hud { border-bottom: 2px solid #000; }
+body[data-room="hypercard"] #section-nav button { opacity: 1; }
+body[data-room="hypercard"] #console { left: 240px; width: 800px; bottom: 14px; height: 136px; padding: 36px 16px 8px; background: #fff; border: 3px solid #000; box-shadow: 5px 5px 0 #000; }
+body[data-room="hypercard"] #console::before { content: ''; position: absolute; left: 0; right: 0; top: 0; height: 24px; border-bottom: 3px solid #000;
+  background: repeating-linear-gradient(to bottom, #fff 0 4px, #000 4px 6px); }
+body[data-room="hypercard"] #console::after { content: 'Message'; position: absolute; left: 50%; top: 0; transform: translateX(-50%); height: 22px; padding: 0 14px;
+  background: #fff; color: #000; font-family: 'Pixelify Sans', monospace; font-size: 20px; line-height: 22px; }
+body[data-room="hypercard"] #dialogue-text { --dialogue-fs: 29px; color: #000; font-family: 'Pixelify Sans', monospace; line-height: 1.02; }
+body[data-room="hypercard"] #dialogue-text.typing::after { color: #000; }
+body[data-room="hypercard"] #controls button { color: #000; opacity: 1; }
+
+/* ---------- 1996 · Flash: the Actions panel ---------- */
+body[data-room="flash"] { --hud-bg: #d6d6de; --hud-ink: #33333c; --hud-hot: #4a3ad0; --hud-hot-ink: #ffffff; }
+body[data-room="flash"] #hud { border-bottom: 1px solid #77777f; }
+body[data-room="flash"] #section-nav button { opacity: 0.8; }
+body[data-room="flash"] #console { left: 0; width: 1280px; bottom: 0; height: 150px; padding: 40px 16px 12px; background: #d6d6de; border: 0; border-top: 2px solid #77777f; box-shadow: none; }
+body[data-room="flash"] #console::before { content: '\25BE  Actions - Frame'; position: absolute; left: 0; right: 0; top: 0; height: 28px; padding: 0 12px;
+  background: linear-gradient(#f0f0f6, #c4c4ce); border-bottom: 1px solid #77777f; color: #22222a; font-family: var(--font-body); font-size: 24px; line-height: 28px; }
+body[data-room="flash"] #dialogue-text { --dialogue-fs: 34px; color: #1a1a8a; background: #fff; border: 2px solid #8a8a94; border-right-color: #fff; border-bottom-color: #fff; padding: 8px 14px; }
+body[data-room="flash"] #dialogue-text.typing::after { color: #e03030; }
+body[data-room="flash"] #controls button { color: #33333c; opacity: 1; }
+
+/* ---------- 1997 · Adventure Game Studio: the in-game text window ---------- */
+body[data-room="ags"] { --hud-bg: #272a37; --hud-ink: #9aa3c0; --hud-hot: #3d5a9e; --hud-hot-ink: #ffffff; }
+body[data-room="ags"] #console { left: 264px; width: 1000px; bottom: 18px; height: 124px; padding: 14px 18px; background: #0a1050; border: 4px solid #c8c8d8; outline: 3px solid #000; box-shadow: 6px 6px 0 rgba(0, 0, 0, 0.6); }
+body[data-room="ags"] #dialogue-text { --dialogue-fs: 34px; color: #ffffff; text-shadow: 2px 2px 0 #000; }
+
+/* ---------- 2006 · Inform 7: the source page of an open book ---------- */
+body[data-room="inform"] { --hud-bg: rgba(26, 14, 10, 0.9); --hud-ink: #c8b890; --hud-hot: #c8452e; --hud-hot-ink: #fff8e8; }
+body[data-room="inform"] #console { left: 60px; top: 128px; bottom: auto; width: 540px; height: 520px; padding: 6px 16px; background: transparent; border: 0; box-shadow: none; grid-template-columns: 1fr; grid-template-rows: 0 1fr auto; }
+body[data-room="inform"] #dialogue-text { --dialogue-fs: 33px; font-family: Georgia, 'Times New Roman', serif; line-height: 1.5; color: #2a1a10; }
+body[data-room="inform"] #dialogue-text.typing::after { color: #c8452e; }
+body[data-room="inform"] #controls { justify-content: flex-start; }
+body[data-room="inform"] #controls button { color: #8a6a4a; }
+
+/* ---------- 2009 · Twine: the passage editor ---------- */
+body[data-room="twine"] { --hud-bg: #0f1d30; --hud-ink: #8fb4e8; --hud-hot: #cfe0f6; --hud-hot-ink: #15273d; }
+body[data-room="twine"] #console { left: 300px; width: 680px; bottom: 20px; height: 132px; padding: 42px 16px 10px; background: #fff; border: 2px solid #5f7fa8; border-radius: 6px; box-shadow: 6px 6px 0 rgba(0, 0, 0, 0.45); }
+body[data-room="twine"] #console::before { content: 'Passage'; position: absolute; left: 0; right: 0; top: 0; height: 30px; padding: 0 12px; border-radius: 4px 4px 0 0;
+  background: #cfe0f6; color: #1b3250; font-family: var(--font-body); font-size: 26px; line-height: 30px; }
+body[data-room="twine"] #dialogue-text { --dialogue-fs: 32px; color: #1b2a3d; }
+body[data-room="twine"] #dialogue-text .lk { color: #2f6fde; }
+body[data-room="twine"] #dialogue-text.typing::after { color: #2f6fde; }
+body[data-room="twine"] #controls button { color: #5f7fa8; opacity: 1; }
+body[data-room="twine"] .panel.quote { background: #fff; color: #1b2a3d; border: 2px solid #5f7fa8; border-left: 8px solid #cfe0f6; border-radius: 6px; }
+body[data-room="twine"] .panel.quote cite { color: #5f7fa8; }
+
+/* ---------- 2017 · Bitsy: the dialog box, inside the game ---------- */
+body[data-room="bitsy"] { --hud-bg: #6767b2; --hud-ink: #ffffff; --hud-hot: #ffffff; --hud-hot-ink: #6767b2; }
+body[data-room="bitsy"] #section-nav button { opacity: 0.8; }
+body[data-room="bitsy"] #console { left: 112px; top: 492px; bottom: auto; width: 480px; height: 116px; padding: 10px 16px; background: #000; border: 0; box-shadow: none; }
+body[data-room="bitsy"] #dialogue-text { --dialogue-fs: 30px; font-family: 'Pixelify Sans', monospace; color: #fff; line-height: 1.05; }
+body[data-room="bitsy"] #dialogue-text.typing::after { color: #fff; }
+body[data-room="bitsy"] #controls { align-items: flex-end; }
+
+/* ---------- 2025 · the agent: a prompt ---------- */
+body[data-room="terminal"] { --hud-bg: #17171f; --hud-ink: #8a8aa0; --hud-hot: #e0a070; --hud-hot-ink: #0c0c11; }
+body[data-room="terminal"] #console { left: 40px; width: 1200px; bottom: 24px; height: 112px; padding: 14px 22px; background: #111118; border: 2px solid #5a5a70; border-radius: 12px; box-shadow: none; }
+body[data-room="terminal"] #speaker { width: auto; margin-right: 0; font-family: var(--font-body); font-size: 38px; line-height: 1; padding: 0; color: #e0a070; }
+body[data-room="terminal"] #dialogue-text { --dialogue-fs: 36px; color: #e8e6e0; }
+body[data-room="terminal"] #dialogue-text.typing::after { color: #e8e6e0; }
+body[data-room="terminal"] .panel { border-radius: 10px; border-color: #5a5a70; background: rgba(17, 17, 24, 0.96); }
+
+/* ---------- panels ---------- */
+.panel.title { text-align: center; background: rgba(10, 8, 20, 0.9); border: 2px solid var(--accent); }
+.panel.title h1 { font-size: 1.55em; margin: 0.5em 0 0.45em; color: var(--accent); }
+.panel.title .sub { font-size: 1.2em; color: var(--ink); }
+.panel.title .byline { font-size: 1em; }
+.panel.quote.frame-panel { border: 2px solid #4a4270; border-left: 8px solid var(--accent); }
+.panel.quote blockquote { font-size: 1.12em; line-height: 1.12; }
+.panel h2 { font-size: 0.6em; }
+.panel.list li { font-size: 1.25em; margin: 0.3em 0; }
+.panel.list li::before { content: '/'; color: #e0a070; }
+.frame-monitor { border-width: 8px; }
+.panel .caption { font-size: 24px; color: var(--ink); }
