@@ -1,0 +1,139 @@
+// Integration checks for the single-file film. Playwright serves the one
+// selected file from memory and rejects all other network requests.
+const {chromium}=require('playwright');
+const assert=require('node:assert/strict');
+const path=require('node:path');
+const fs=require('node:fs');
+const [html,mp4]=process.argv.slice(2);
+if(!html)throw Error('Usage: node tools/check.cjs film.html [film.mp4]');
+const shots=process.env.SHOTS;
+if(shots)fs.mkdirSync(shots,{recursive:true});
+const url='http://localhost/screen';
+async function check(){
+  const {duration,chapters,chapterAt,clock}=await import('../film/timeline.js');
+  const {notes}=await import('../film/notes.js');
+  const browser=await chromium.launch({
+    executablePath:process.env.CHROMIUM||'/usr/bin/chromium',
+    args:['--enable-unsafe-swiftshader']
+  });
+  try{
+    const context=await browser.newContext({viewport:{width:960,height:540}});
+    const errors=[];
+    context.on('weberror',e=>errors.push(e.error().message));
+    context.on('console',msg=>{if(msg.type()==='error')errors.push(msg.text().slice(0,200))});
+    await context.route('**/*',r=>{
+      if(r.request().url()===url)return r.fulfill({contentType:'text/html',path:path.resolve(html)});
+      errors.push(r.request().url().slice(0,100));return r.abort();
+    });
+    const p=await context.newPage();
+    await p.addInitScript(()=>{
+      window.passes=0;
+      const gl=WebGL2RenderingContext.prototype;
+      const draw=gl.drawElements;
+      gl.drawElements=function(){
+        if(this.canvas.id==='screen')window.passes++;
+        return draw.apply(this,arguments);
+      };
+    });
+    const shot=async name=>{
+      if(shots)await p.screenshot({path:path.join(shots,name+'.png')});
+      assert.deepEqual(errors,[]);
+    };
+    async function draw(t){
+      const count=await p.evaluate(t=>{const n=window.passes;film.seek(t);return n},t);
+      await p.waitForFunction(n=>window.passes>=n+4,count,{timeout:45000});
+      assert.equal(await p.locator('#clock b').innerText(),clock(t));
+      assert.equal(await p.locator('#now').textContent(),chapters[chapterAt(t)][1]);
+    }
+    await p.goto(url);
+    await p.waitForFunction(()=>window.film&&window.passes>4,null,{timeout:60000});
+    await shot('opening');
+    assert.equal(await p.locator('#notes section button').count(),notes.length);
+    await p.keyboard.press('c');
+    assert.equal(await p.locator('nav button').count(),chapters.length);
+    await shot('chapters');
+    await p.locator('nav button').nth(7).click();
+    assert.equal(await p.evaluate(()=>film.time),218);
+    await p.keyboard.press('n');
+    await shot('notes');
+    const [remote]=await Promise.all([p.waitForEvent('popup'),p.locator('#pop').click()]);
+    assert(await p.locator('#notes').isHidden());
+    await p.keyboard.press('f');
+    await p.waitForFunction(()=>document.fullscreenElement&&document.querySelector('#player.quiet'));
+    await remote.locator('section button').filter({hasText:'opening my inbox'}).click();
+    assert.equal(await p.evaluate(()=>film.time),270);
+    assert.equal(await remote.locator('.active .remaining').innerText(),'10s left');
+    assert.equal(await p.locator('#player.quiet').count(),1);
+    await remote.locator('#remotePlay').click();
+    await p.waitForFunction(()=>film.time>270.35);
+    await remote.locator('#remotePlay').click();
+    assert.equal(await p.evaluate(()=>film.playing),false);
+    assert.equal(await p.locator('#player.quiet').count(),1);
+    await p.mouse.move(165,238);
+    await p.waitForFunction(()=>!document.querySelector('#player.quiet'));
+    await p.keyboard.press('f');
+    await p.waitForFunction(()=>!document.fullscreenElement);
+    const samples=[0,24,48,70,97,117,140,156.42,157.5,163.9,168,203,211,238,247,253,275,288,296,302,326,344,362,378,394,406,425,434,445,458,471];
+    for(const t of samples){
+      await draw(t);
+      const active=notes.findLast(([s])=>s<=t);
+      assert.equal(await remote.locator('.active small').innerText(),clock(active[0]));
+      const end=notes.find(([s])=>s>t)?.[0]??duration;
+      assert.equal(await remote.locator('.active .remaining').innerText(),Math.ceil(end-t)+'s left');
+      if(shots&&t===326)await remote.screenshot({path:path.join(shots,'presenter.png')});
+      if(shots&&[0,211,296,326,378,458,471].includes(t))await shot('cue-'+t);
+    }
+    await draw(480);
+    assert.equal(await p.locator('#play').getAttribute('aria-label'),'Replay');
+    assert.equal(await remote.locator('.active .remaining').innerText(),'End');
+    await remote.locator('#remotePlay').click();
+    await p.waitForFunction(()=>film.playing&&film.time<5);
+    await p.keyboard.press('Space');
+    await draw(0);
+    await p.setViewportSize({width:393,height:852});
+    await p.waitForFunction(()=>document.querySelector('canvas').width===393);
+    await shot('portrait');
+    await draw(78);
+    await shot('portrait-logo');
+    await p.setViewportSize({width:1280,height:800});
+    await draw(0);
+    await shot('landscape');
+    await p.keyboard.press('m');
+    assert.equal(await p.locator('#sound').getAttribute('aria-label'),'Unmute');
+    if(mp4){
+      const [choice]=await Promise.all([p.waitForEvent('filechooser'),p.keyboard.press('v')]);
+      await choice.setFiles(path.resolve(mp4));
+      await p.waitForFunction(()=>film.screening&&document.querySelector('video')?.readyState>=2);
+      assert(await p.locator('video').evaluate(v=>v.muted));
+      await remote.locator('section button').filter({hasText:'Take that red branch'}).click();
+      await p.waitForFunction(()=>film.time===337&&!document.querySelector('video').seeking);
+      await shot('projector');
+      await p.evaluate(()=>film.seek(479.47));
+      await p.keyboard.press('Space');
+      await p.waitForFunction(()=>film.time===480&&!film.playing);
+      await shot('curtain');
+      // A loaner laptop without WebGL must still work from the two files.
+      const fallback=await context.newPage();
+      await fallback.addInitScript(()=>{
+        const original=HTMLCanvasElement.prototype.getContext;
+        HTMLCanvasElement.prototype.getContext=function(type,...args){
+          return type==='webgl2'?null:original.call(this,type,...args);
+        };
+      });
+      await fallback.goto(url);
+      const [local]=await Promise.all([fallback.waitForEvent('filechooser'),fallback.locator('#message button').click()]);
+      await local.setFiles(path.resolve(mp4));
+      await fallback.waitForFunction(()=>film.screening&&document.querySelector('video')?.readyState>=2);
+      assert.equal(await fallback.locator('#message').textContent(),'');
+      await fallback.keyboard.press('Space');
+      await fallback.waitForFunction(()=>film.playing&&film.time>.15);
+      await fallback.keyboard.press('Space');
+      await fallback.close();
+      console.log('MP4 mode, end cue, remote seek and playback without WebGL passed');
+    }
+    await remote.close();
+    assert.deepEqual(errors,[]);
+    console.log(samples.length+' WebGL samples, '+notes.length+' notes, '+chapters.length+' chapters, keyboard, popup and replay passed');
+  }finally{await browser.close()}
+}
+check().catch(e=>{console.error(e);process.exitCode=1});

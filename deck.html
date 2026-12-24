@@ -1,0 +1,56 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Personal Games: Distant Coding and the Future of Procedural Authorship</title>
+  <meta name="description" content="A talk in eight tools: from Logo and HyperCard to agentic coding, drawn and animated in p5.js. Anastasia Salter.">
+  <link rel="icon" href="data:,">
+  <link rel="stylesheet" href="css/engine.css">
+  <link rel="stylesheet" href="css/theme.css">
+</head>
+<body>
+  <div id="stage">
+
+    <div id="viewport">
+      <!-- p5 adds <canvas id="world"> here: every tool's screen is drawn in code -->
+      <div id="crt" aria-hidden="true"></div>
+      <!-- the HUD doubles as each tool's menu bar; the section buttons are the timeline -->
+      <header id="hud">
+        <div id="hud-left"><span id="hud-mark" aria-hidden="true">&#9670;</span><span id="room-name"></span></div>
+        <nav id="section-nav" aria-label="Timeline"></nav>
+        <div id="hud-right"><span id="counter"></span></div>
+      </header>
+      <main id="panels" aria-live="polite"></main>
+      <div id="hover-line" aria-hidden="true"></div>
+      <div id="badge" class="hidden">&#9654;&#9654; AUTOPLAY</div>
+    </div>
+
+    <!-- the narration box becomes each tool's own place for words:
+         a command line, a message box, an actions panel, a page, a passage, a prompt -->
+    <footer id="console">
+      <div id="speaker"></div>
+      <div id="dialogue-text"></div>
+      <div id="controls">
+        <button id="prev-btn" aria-label="Previous">&#9664;</button>
+        <button id="next-btn" aria-label="Next">&#9654;</button>
+      </div>
+    </footer>
+
+    <div id="preloader"><div class="pl-title">LOADING&hellip;</div><div class="pl-outer"><div id="preload-bar"></div></div><div id="preload-status"></div></div>
+    <div id="blackout" class="hidden"></div>
+    <div id="debug" class="hidden"></div>
+  </div>
+
+  <!-- order matters: p5, helpers, the deck's own data, then the engine -->
+  <script src="js/vendor/p5.min.js"></script>
+  <script src="js/pixel.js"></script>
+  <script src="js/characters.js"></script>
+  <script src="js/rooms.js"></script>
+  <script src="js/rooms2.js"></script>
+  <script src="js/deck.js"></script>
+  <script src="js/sprite.js"></script>
+  <script src="js/world.js"></script>
+  <script src="js/engine.js"></script>
+</body>
+</html>

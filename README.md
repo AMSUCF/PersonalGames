@@ -1,8 +1,76 @@
-# Personal Games: Distant Coding and the Future of Procedural Authorship
+# Personal Games
 
-A talk in eight tools, by Anastasia Salter. Each section is an authoring tool's own screen, drawn and animated in p5.js: Logo, HyperCard, Flash, Adventure Game Studio, Inform 7, Twine, Bitsy, and agentic coding tools. The narration box is restyled as the place each tool keeps its words. The spoken script lives in the presenter window (press N). These are static files with no build step, ready for GitHub Pages.
+**Distant Coding and the Future of Procedural Authorship**
 
-## Presenting
+Anastasia Salter · University of Central Florida
+
+An **eight-minute** Three.js film for live presentation at MLA. A pixel heart passes through Logo, HyperCard, Flash, Adventure Game Studio, Inform 7, Twine and Bitsy. At 4:12, the seven familiar forms dissolve into a cursor. The last movement follows an idea through an agent’s tool loop, into a playable world and back to its source code.
+
+## Present the film
+
+The self-contained **Personal-Games-Cinematic.html** includes the animation, images, typefaces, score and speaker notes. Open it in a modern browser with WebGL 2 and hardware acceleration. To run the source from this directory, use `python3 -m http.server 8000` and open http://localhost:8000. The repository root also works on GitHub Pages.
+
+1. Choose **Speaker notes**, then **Pop out**. Move that window to the laptop display and the film to the projector. All 43 cues follow playback. The highlighted paragraph shows the seconds left to speak it. Click any cue to rehearse from that point.
+2. Select the film window and press **F** for fullscreen. Press **Space** to begin, or choose **Play** in the notes window. Fullscreen keeps the opening, remote cue changes and the final frame clear of controls. Move the pointer over the film to bring them back.
+3. Present the script live. The audio track holds the existing instrumental score. **M** mutes it.
+
+For predictable frame pacing on a projection computer, press **V** and choose the matching eight-minute MP4, or drag the file onto the player. Both the 1080p projection copy and smaller 720p copy play locally and retain the notes, chapter navigation and keyboard controls. Reload the page to return to live Three.js. Either MP4 also plays on its own.
+
+| Key | Action |
+|---|---|
+| Space or K | Play, pause or replay |
+| Left / Right | Seek five seconds |
+| Home / End | Beginning / end |
+| C | Chapters |
+| N | Show or hide notes |
+| F | Fullscreen |
+| M | Mute or restore the score |
+| V | Load the local MP4 |
+
+## Edit the animation
+
+- `film/timeline.js` defines the 480-second clock and 17 chapter boundaries. Each scene evaluates the same movements at a given local time, including when you seek backwards.
+- `film/notes.js` holds the spoken script and sources for both the live notes and the printable PDF.
+- `film/studio.js` overlaps the outgoing and incoming cameras. `optics.js` handles the transitions, glow and grain. `radiance.js` draws the moving trails and particle fields.
+- `home.js`, `early.js`, `middle.js` and `late.js` take the viewer through the first seven tools. `constellations.js` turns their forms into the waiting prompt.
+- `prompt.js`, `typewater.js`, `sea.js`, `coral.js` and `distant.js` illustrate the agent loop, ocean chase and collision test. They share the ship and envelope geometry in `vessel.js`.
+- `defaults.js` turns repeated websites into the birthday hat. `personal.js` uses the three original game images to enter animated interpretations of Rue Saint-Paul, the underwater inbox and Marginalia’s shop.
+- `archive.js` and `enamel.js` rebuild the Flash star. `critical.js` and `woodtype.js` stage the closing verbs before the return to the opening machine.
+
+## Export and check
+
+Run the following commands from the repository root. The one-file HTML needs Python 3. Notes, testing and video export use Node, Playwright and Chromium. The video tools also require FFmpeg and FFprobe. Set `CHROMIUM` if your executable differs from `/usr/bin/chromium`. For a different HTTP server, set `URL` to the server root including the trailing slash.
+
+```sh
+python3 tools/offline.py Personal-Games-Cinematic.html
+node tools/notes.cjs Speaker-Notes.pdf
+```
+
+With the HTTP server running, export the animation at 1920 × 1080 and 24 fps. The default render contains 11,520 frames. The assembly step adds chapters and the original `film/score.m4a` once. It also accepts multiple adjacent silent reels in chronological order.
+
+```sh
+SILENT=1 node tools/render.cjs 0 480 picture.mp4
+node tools/assemble.cjs Personal-Games-Cinematic.mp4 picture.mp4
+node tools/check.cjs Personal-Games-Cinematic.html Personal-Games-Cinematic.mp4
+```
+
+You can check the HTML alone by omitting the MP4 argument. The checks block additional network requests, visit every chapter and exercise the presenter window, keyboard controls and replay. Set `SHOTS` to a directory to save review frames. Use `WIDTH` and `FPS` for lower-resolution draft renders.
+
+For a smaller 720p copy of a finished film, preserve the frame rate, chapters and audio track when scaling the picture.
+
+```sh
+ffmpeg -n -i Personal-Games-Cinematic.mp4 -map 0:v:0 -map 0:a:0 -map_chapters 0 \
+  -vf scale=1280:720:flags=lanczos -c:v libx264 -tune animation -crf 22 -g 48 \
+  -maxrate 7000k -bufsize 14M -pix_fmt yuv420p -c:a copy -movflags +faststart Personal-Games-Web.mp4
+```
+
+The film uses Three.js r170 (MIT) and the bundled typefaces under the SIL Open Font License.
+
+## Original slide deck
+
+Open [deck.html](deck.html) for the original p5.js presentation. Its controls and editing workflow are below.
+
+### Presenting the slides
 | Key | Action |
 |---|---|
 | → ↓ Space PageDown Enter, or click, tap or swipe | next |
@@ -16,16 +84,7 @@ A talk in eight tools, by Anastasia Salter. Each section is an authoring tool's 
 
 Add `#12` to the URL to open at scene 12. Click things in the rooms: some of them talk back.
 
-## Running locally
-```
-python3 -m http.server 8000
-```
-Then open http://localhost:8000. Opening `index.html` directly also works, except for embedded pages.
-
-## Publishing on GitHub Pages
-Put these files at the root of a repo (or in a subfolder of a repo that already uses Pages). Then go to Settings → Pages → Deploy from a branch → `main` / root. File names are case-sensitive on Pages.
-
-## Editing
+### Editing the slides
 - `js/deck.js`: the scenes (text, images, narration, which room)
 - `js/rooms.js`, `js/rooms2.js`: the rooms (one per tool), drawn with p5
 - `js/characters.js`: the guide and other characters, as pixel maps
