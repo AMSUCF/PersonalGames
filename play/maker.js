@@ -1,9 +1,10 @@
-import {tools,copy,validate} from './project.js';
+import {tools,copy,validate,build} from './project.js';
 import {find,pad,go} from './ui.js';
 import {box,canvas,glow,rng,sin,cos,star,wash,floor} from './art.js';
 import {logo,hypercard,flash} from './early.js';
 import {adventure,inform} from './worlds.js';
 import {twine,bitsy} from './stories.js';
+import {field,rehearsal} from './testbed.js';
 
 const lessons=[logo,hypercard,flash,adventure,inform,twine,bitsy];
 const colors=[
@@ -46,43 +47,84 @@ export function room(i,c,w,h){
     }
   };
 }
+// Don't give a new hull the player's future cat, flag, recipient or word.
+// A draft shows the current edit immediately, even before the Keep button.
+export function workInProgress(project,reached,i=-1){
+  const p=build(project);p.goal=project.goal;
+  if(i===0){p.turn=project.turn;p.repeat=project.repeat;p.locked=p.turn*p.repeat!==360}
+  if(i===1)p.to=project.to;
+  if(i===2){p.arc=project.arc;p.apex=project.apex}
+  if(i===3)p.cat=project.cat;
+  if(i===4)p.word=project.word;
+  if(i===6)p.pixels=project.pixels;
+  if(reached<=0&&i<0)p.noPower=true;
+  if(reached<=1&&i!==1)p.to='';
+  if(reached<=3&&i!==3)p.cat=-1;
+  if(reached<=4&&i!==4){p.effect=1;p.word='Shield'}
+  if(reached<=6&&i!==6)p.pixels='0000000000000000';
+  return p;
+}
+
 export function tool(app,{i,returnTo}){
   const [name,year]=tools[i],p=copy(app.save.project);
+  p.kept|=1<<i;
   app.tools(i);
-  let ok=false;
+  let ok=false,panel,editor;
+  const reached=app.save.next;
+  let focus=true,testing=false;
+  function reset(){
+    if(!panel)return;
+    const game=workInProgress(p,reached,i);
+    // Keep the same obstacle (and its author's words) in view as each
+    // new mechanic arrives. Only move if a tool needs a different target.
+    let n=focus?app.wave:panel.wave;
+    const target=i===2&&game.course.includes('b')?/b/:i===4&&p.effect===2?/m/:
+      (i===0||i===2||i===3||i===4)?/[sb]/:null;
+    if(focus&&target&&!target.test(game.course[n])&&game.course.search(target)>=0)n=game.course.search(target);
+    panel.ready(game,n);
+    focus=false;
+  }
   const ui={
     app,p,
-    layout({title,intro,stage,controls,done,css}){
-      app.view.innerHTML=`<section class="desk ${css}" style="--accent:${colors[i][0]}">
+    layout({title,intro,stage='',controls,done,css}){
+      app.view.innerHTML=`<section class="bench ${css}" style="--accent:${colors[i][0]}">
         <header class="briefing">
           <div class="byline"><span>${pad(i+1)} / 08</span>${name} · ${year}</div>
           <h1>${title}</h1><p>${intro}</p>
         </header>
-        <div class="work">${stage}</div>
-        <div class="instruments">
-          ${controls}
-          <div class="next-step">${go(done,'done',true)}<span class="status" role="status"></span></div>
+        <div class="sheet">
+          ${stage?`<div class="work">${stage}</div>`:''}
+          <div class="instruments">${controls}</div>
         </div>
+        ${i===5?'<div class="readPath" aria-label="Your arrival letter"></div>':field(build(p),i===2)}
+        <div class="next-step"><span class="status" role="status"></span>${go(done,'done',true)}</div>
       </section>`;
+      if(i!==5)panel=rehearsal(app,{onCast(){
+        if(i!==4)return;
+        testing=true;editor.act('test');testing=false;
+      }});
     },
     ready(done,message=''){
       const next=find('[data-act=done]'),status=find('.status');
       ok=!!done;next.disabled=!ok;status.classList.toggle('achieved',ok);
       status.textContent=message;
-    }
+      if(!testing)reset();
+    },
+    refocus(){focus=true},
+    tryMove(move){panel.play(move)}
   };
-  const editor=lessons[i](ui);
+  editor=lessons[i](ui);
   function act(key,button){
     if(key==='done'){
       if(!ok)return;
       editor.save?.();
-      p.kept|=1<<i;
       app.finish(i,validate(p,true),returnTo);
-    }else editor.act?.(key,button);
+    }else if(!panel?.act(key))editor.act?.(key,button);
   }
   function key(k,e){
-    if(editor.key?.(k,e))return true;
+    if(editor.key?.(k,e)||panel?.key(k,e))return true;
     if(k==='Enter'&&ok&&!e.repeat){act('done');return true}
   }
-  return {index:i,background:(c,w,h)=>room(i,c,w,h),...editor,act,key};
+  return {index:i,background:(c,w,h)=>room(i,c,w,h),...editor,act,key,
+    tick(now,dt,t){editor.tick?.(now,dt,t);panel?.tick(now,dt,t)}};
 }

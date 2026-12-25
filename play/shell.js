@@ -22,7 +22,9 @@ function announce(message){
 function read(){
   const save=local('v1');
   if(save?.project&&Number.isInteger(save.next)&&save.next>=0&&save.next<=8){
-    return {project:validate(save.project,save.next<7),next:save.next};
+    const project=validate(save.project,save.next<7);
+    const wave=Number.isInteger(save.wave)?clamp(save.wave,0,project.course.length-1):0;
+    return {project,next:save.next,wave};
   }
 }
 function dialog(title,content,onAct){
@@ -58,7 +60,7 @@ export function run(routes){
   let save=window.playOnly?null:read(),screen={},section,config,scene,elapsed=0,last=0,revisions=[],settings={step:local('comfort')?.step===true};
   const look={x:0,y:0},aim={x:0,y:0};
   const app={
-    view,world,dialog,announce,watch,settings,
+    view,world,dialog,announce,watch,settings,wave:save?.wave||0,
     get save(){return save},get quiet(){return reduce.matches},
     get gift(){return config},get section(){return section},
     fx:audio.play,show,
@@ -66,25 +68,25 @@ export function run(routes){
       bar.innerHTML=logo()+content+`<div class="actions">${right}${sounds()}</div>`;
     },
     persist(project,next){
-      save={project:copy(project),next};
+      save={project:copy(project),next,wave:app.wave};
       if(!local('v1',save))announce('Storage unavailable. Keep this tab open while you work.');
     },
     start(p,remix=false){
       const begin=()=>{
-        panel.close();revisions=[];
+        panel.close();revisions=[];app.wave=0;
         app.persist(p||fresh(),remix?8:0);
         if(location.hash.startsWith('#game='))window.history.replaceState(null,'',location.pathname+location.search);
         if(remix)show('edition',{remix:true});
-        else show('tool',{i:0});
+        else show('chart');
       };
-      if(!save||!save.next)return begin();
+      if(!save)return begin();
       dialog(remix?'Remix this game?':'Start again?',
         '<p>This will replace the project saved on this device. You can keep your current project instead.</p><div class="stack">'+
         btn('yes',remix?'Make a remix':'Start fresh','primary')+btn('dismiss','Keep my project','chip')+'</div>',
         key=>{if(key==='yes')begin()});
     },
     finish(i,p,returnTo){
-      if(save?.next>i){
+      if(save?.next>i||save?.next===7&&i===7){
         revisions.push(copy(save));if(revisions.length>12)revisions.shift();
       }
       app.persist(p,Math.max(save?.next||0,i+1));
@@ -94,14 +96,14 @@ export function run(routes){
     },
     resume(){
       if(!save){app.start();return}
-      if(save.next<7)show('tool',{i:save.next});
-      else if(save.next===7)show('agent');
+      if(save.next===0||save.next===7)show('chart');
+      else if(save.next<7)show('tool',{i:save.next});
       else show('edition');
     },
     undo(){
       if(!revisions.length)return;
       const old=revisions.pop();
-      app.persist(old.project,old.next);
+      app.wave=old.wave;app.persist(old.project,old.next);
       app.resume();
       announce('Last edit undone');
     },
@@ -122,9 +124,10 @@ export function run(routes){
     const chapter={inspect:337,spare:434,edition:414}[section]??tools[screen.index]?.[3];
     dialog('Your crossing',`<p>Each finished tool saves on this device. Return to a tool to change what it made.</p>
       <div class="stack">${btn('dismiss','Keep making','primary')}${chapter!=null?watch(chapter,'Watch this part of the film'):watch()}
+      ${save&&section!=='chart'?btn('chart','Edit the sea','chip'):''}
       ${save?.next===8&&section!=='agent'?btn('revisit','Replay the agent sequence','chip'):''}
       ${btn('title','Return to title','chip')}${btn('about','About this project','chip')}</div>`,
-      key=>{if(key==='title')show('home');if(key==='about')about();if(key==='revisit')show('agent')});
+      key=>{if(key==='chart')show('chart');if(key==='title')show('home');if(key==='about')about();if(key==='revisit')show('agent')});
   }
   function resize(){
     const [c,w,h]=size();c.imageSmoothingEnabled=false;

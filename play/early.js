@@ -1,8 +1,9 @@
-import {turns,clamp,shores} from './project.js';
+import {turns,clamp,shores,winds,build} from './project.js';
 import {find,btn,ico,icon,esc,drag,canvasFor,all} from './ui.js';
-import {line,box,glow,oval,star,seal,points,sprite,cos,sin,mix,round,floor,TAU} from './art.js';
-import {coast,boat,island,monster,foam} from './sea.js';
-import {airtime,height} from './crossing.js';
+import {line,box,glow,star,seal,points,sprite,cos,sin,mix,round,floor,TAU} from './art.js';
+import {coast,boat,island,foam} from './sea.js';
+import {airtime,castTime,waves} from './crossing.js';
+import {geometry} from './voyage.js';
 
 function turtle(c,x,y,a){
   c.save();c.translate(round(x),round(y));c.rotate(a+Math.PI/2);
@@ -27,14 +28,14 @@ function turtle(c,x,y,a){
   ],{k:'#092a34',g:'#1b9486',l:'#caff76',w:'#ffffbd',m:'#64ec9b'},-8,-8);
   c.restore();
 }
-export function logo({p,app,layout,ready}){
+export function logo({p,app,layout,ready,tryMove}){
   const adjust=(key,label)=>`<div class="stepper">
     ${ico(key+'-','minus','Decrease '+label)}
     <output id="${key}" aria-label="${label}"></output>
     ${ico(key+'+','plus','Increase '+label)}
   </div>`;
   layout({
-    css:'logo',title:'Draw a seal',intro:'Turn a square into a flower. Repeat until the turtle has turned 360°.',
+    css:'logo',title:'Draw a spell',intro:'Repeat a square to 360°. Smaller turns make more squares and a longer spell.',
     stage:`<canvas id="flower" width="300" height="260" aria-hidden="true"></canvas>`,
     controls:`<div class="procedure">
       <div><span>TURN</span>${adjust('turn','turn angle')}</div>
@@ -42,7 +43,7 @@ export function logo({p,app,layout,ready}){
       <div class="code">[ SQUARE &nbsp; RT <span id="angle"></span> ]</div>
       <div class="loop"><i></i></div>
     </div><div class="row">${btn('run',icon('play')+'Run to 360°','chip')}${btn('clear','Start with one','quiet')}</div>`,
-    done:'Stamp it'
+    done:'Keep seal'
   });
   const c=canvasFor('#flower');
   let drawn=0,path=[],target,flash=0,rest=0;
@@ -63,7 +64,7 @@ export function logo({p,app,layout,ready}){
     if(app.quiet)drawn=target;
     else drawn=Math.min(target,drawn);
     rest=0;flash=0;
-    ready(full===p.repeat,full===p.repeat?'360° · Seal complete':p.turn*p.repeat+'° · '+(full-p.repeat)+' more '+(full-p.repeat===1?'square':'squares'));
+    ready(full===p.repeat,full===p.repeat?'360° · '+castTime(p).toFixed(1)+' s of magic':p.turn*p.repeat+'° · '+(full-p.repeat)+' more '+(full-p.repeat===1?'square':'squares'));
   }
   update();
   function act(key){
@@ -77,6 +78,7 @@ export function logo({p,app,layout,ready}){
     else if(key==='clear'){p.repeat=1;drawn=0}
     else return;
     app.fx('draw');update();
+    if(p.repeat===goal())tryMove('spell');
   }
   function tick(elapsed,dt,t){
     const x=150,y=130;
@@ -161,31 +163,30 @@ function cardScene(c,id,p){
 }
 export function hypercard({p,app,layout,ready}){
   layout({
-    css:'hypercard',title:'Link the cards',intro:'Address the letter, then tap a port to link its card.',
+    css:'hypercard',title:'Pick a port',intro:'Address the letter. Link to a port to set the current for the whole game.',
     stage:`<section class="mac">
       <div class="mac-title"><i></i><b id="cardTitle"></b><i></i></div>
       <div class="mac-body">
         <canvas width="300" height="135" aria-hidden="true"></canvas>
-        <div class="hotspots">${shores.map((s,i)=>btn('card'+i,esc(s))).join('')}</div>
+        <div class="hotspots">${shores.map((s,i)=>btn('card'+i,esc(s)+'<b>'+winds[i]+'</b>')).join('')}</div>
         <div class="postscript" hidden><span></span>${btn('map',icon('back')+'Map')}</div>
       </div><div class="mac-page"></div>
     </section>`,
-    controls:`<label class="field">For <input type="text" value="${esc(p.to)}" id="addressee" maxlength="24" autocomplete="off" placeholder="Name or nickname" dir="auto"></label>
-    <div class="handler">on mouseUp<br>&nbsp;&nbsp;go to card <b></b><br>end mouseUp</div>`,
-    done:'Keep card'
+    controls:`<label class="field">For <input type="text" value="${esc(p.to)}" id="addressee" maxlength="24" autocomplete="off" placeholder="Name or nickname" dir="auto"></label>`,
+    done:'Link card'
   });
   const field=find('#addressee'),c=canvasFor('.mac canvas');
   function update(){
     p.to=field.value.trim();
     const chosen=p.shore!==-1;
     find('.postscript span').textContent='For '+(p.to||'…');
-    find('.handler b').textContent=chosen?'"'+shores[p.shore]+'"':'…';
-    ready(chosen&&p.to,chosen?(p.to?'Bound for '+shores[p.shore]:'Write a name'):'Pick a port');
+    const seconds=Math.round(waves(build(p)).at(-1).at+2.87);
+    ready(chosen&&p.to,chosen?(p.to?winds[p.shore]+' · '+seconds+' s crossing':'Write a name'):'Choose a card');
   }
   function turn(){
     const chosen=p.shore!==-1;
     find('#cardTitle').textContent=chosen?shores[p.shore]:'The Unread Sea';
-    find('.mac-page').textContent='Card '+(2+p.shore)+' of 4';
+    find('.mac-page').textContent=chosen?'go to card "'+shores[p.shore]+'"':'on mouseUp …';
     find('.hotspots').hidden=chosen;
     find('.postscript').hidden=!chosen;
     cardScene(c,p.shore,p);
@@ -202,20 +203,15 @@ export function hypercard({p,app,layout,ready}){
   }};
 }
 
-export function flash({p,app,layout,ready}){
+export function flash({p,app,layout,ready,tryMove}){
   layout({
-    css:'flash',title:'Make it jump',intro:'Drag the gold keyframe above the line. Flash fills in the motion between frames.',
-    stage:`<div class="reel">
-      <canvas width="312" height="184" id="tween" tabindex="0" role="application" aria-label="Jump editor. Move the keyframe with the arrow keys."></canvas>
-      <div class="timeline"><i></i><b></b><span></span></div>
-    </div>`,
+    css:'flash',title:'Shape the jump',intro:'Drag the gold keyframe on the sea. Try Skim, then Spring, to feel the difference.',
     controls:`<div class="keyframe"><div>Height <b id="height"></b></div><div>Peak <b id="peak"></b></div></div>
-    <div class="row">${btn('low','Skim','chip')}${btn('float','Float','chip')}${btn('spring','Spring','chip')}</div>`,
+      <div class="timeline"><i></i><b></b><span></span></div>
+      <div class="row">${btn('low','Skim','chip')}${btn('float','Float','chip')}${btn('spring','Spring','chip')}</div>`,
     done:'Set jump'
   });
-  const el=find('#tween'),c=canvasFor('#tween'),w=312,h=184,x0=32,dx=w-64,y=144;
-  const sky=coast(w,h,1,.707,.71,.72),scrub=find('.timeline i');
-  let holding=false,time=0;
+  const el=find('#tween'),{x0,waterY,rate}=geometry(build(p),el.width,el.height,true);
   function update(arc,apex){
     p.arc=clamp(round(arc),20,100);p.apex=clamp(round(apex),30,70);
     find('#height').textContent=p.arc+' px';
@@ -224,47 +220,16 @@ export function flash({p,app,layout,ready}){
     const match=p.arc===58&&p.apex===45?'low':p.arc===82&&p.apex===50?'float':p.arc===99&&p.apex===32?'spring':'';
     all('.flash .chip').forEach(b=>b.setAttribute('aria-pressed',match===b.dataset.act));
     el.setAttribute('aria-description','Height '+p.arc+' pixels. Peak '+p.apex+' percent. Minimum height 55.');
-    ready(p.arc>=55,p.arc>=55?'Ready for takeoff':'Lift to 55 px');
+    ready(p.arc>=55,p.arc>=55?'Jump lasts '+airtime+' s':'Lift to 55 px');
   }
   update(p.arc,p.apex);
   drag(el,(x,v,first)=>{
-    holding=true;update(y-v*h,(x*w-x0)/dx*100);
+    update(waterY-v*el.height,(x*el.width-x0)/(rate*airtime)*100);
     if(first)app.fx('draw');
-  },()=>{holding=false;time=0;app.fx('jump')});
-  function tick(elapsed,dt,t){
-    if(!holding)time+=dt;
-    const u=holding||app.quiet?p.apex*.01:clamp((time%2.7-.42)/airtime,0,1);
-    scrub.style.width=u*100+'%';
-    sky(c,t);
-    for(let i=0;i<w;i+=5)box(c,p.arc>=55?'#9dffcc':'#ffc5dd',i,y-55,3,1);
-    const x=x0+dx*u;
-    monster(c,x0+dx*.5,y+2,1.28,t,p.arc>=55);
-    for(let i=0;i<=32;i++){
-      const a=i/32,v=y-height(p.arc,p.apex,a*airtime);
-      if(i%8===0){
-        c.globalAlpha=.21;boat(c,x0+dx*a,v,.85,t,p);c.globalAlpha=1;
-      }
-      oval(c,'#301942',x0+dx*a,v,1.7);
-      box(c,i%4?'#fff8db':'#f083bc',x0+dx*a-1,v-1,2,2);
-    }
-    const v=y-height(p.arc,p.apex,u*airtime);
-    oval(c,'#120c3a61',x,y+3,20,3);
-    if(u===0||u===1)foam(c,x,y+1,15,t);
-    boat(c,x,v,.96,t,p,(u===0||u===1)?0:(u-.5)*.6);
-    const px=x0+dx*p.apex*.01,py=y-p.arc;
-    glow(c,px,py,25,'#ffb135a6');
-    for(const sign of [-1,1]){
-      const d=13+sign*Math.max(0,sin(t*4));
-      for(let j=-3;j<=3;j++)box(c,'#fffce3',px+j,py+sign*(d+3-Math.abs(j)),1,2);
-    }
-    c.save();c.translate(round(px),round(py));c.rotate(Math.PI/4);
-    box(c,'#341238',-8,-8,16,16);box(c,'#ffbb45',-6,-6,12,12);
-    box(c,'#ffffa9',-4,-4,8,8);c.restore();
-    star(c,px,py,'#ffb351');
-  }
-  return {tick,act(key){
+  },()=>tryMove('jump'));
+  return {act(key){
     const preset={low:[58,45],float:[82,50],spring:[99,32]}[key];
-    if(preset){update(...preset);time=.32;app.fx('jump')}
+    if(preset){update(...preset);tryMove('jump')}
   },key(k){
     const d={ArrowLeft:[0,-2],ArrowRight:[0,2],ArrowUp:[5,0],ArrowDown:[-5,0]}[k];
     if(d){update(p.arc+d[0],p.apex+d[1]);return true}

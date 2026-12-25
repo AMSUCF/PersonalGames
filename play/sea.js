@@ -1,4 +1,4 @@
-import {spared} from './project.js';
+import {spared,palettes} from './project.js';
 import {box,oval,line,wash,glow,star,canvas,cat,pixel,sprite,rng,round,floor,abs,sin,cos,TAU} from './art.js';
 
 // Sky, cloud banks, three ridges and sea have separate depth and clocks.
@@ -224,7 +224,7 @@ function harbor(c,x,y,s=1,which=0,clock=0){
 
 
 export function boat(c,x,y,size,t,p,tilt=0,look=1){
-  stamp(c,'ship',70,60,34,51,x,y,size,tilt,v=>craft(v,0,0,1,t,p,0,look));
+  stamp(c,'ship',80,65,42,56,x,y,size,tilt,v=>craft(v,0,0,1,t,p,0,look));
 }
 function craft(c,x,y,size,t,p,tilt,look){
   const grey=!spared(p,6);
@@ -233,16 +233,28 @@ function craft(c,x,y,size,t,p,tilt,look){
   c.save();c.translate(round(x),round(y));c.scale(size*look,size);c.rotate(tilt);
   // Pennant and wheelhouse.
   const b=(v,u,y,w,h=1)=>box(c,v,u,y,w,h);
-  b(ink,-18,-35,1,28);
-  b(gold,-19,-35,3,2);
-  const px=-30;
-  for(let i=0;i<12;i++)b(i>3?keel:'#f45a61',px+i,-33+sin(i*.45+t*4),1,10);
-  if(!grey)pixel(c,p.pixels,px+2,-32,pale);
+  b(ink,-18,-49,2,40);
+  b(gold,-19,-50,4,3);
+  if(!grey&&p.pixels!=='0000000000000000'){
+    const [cloth,trim,stitch]=palettes[p.palette];
+    const v=-47+round(sin(t*3));
+    // The full 8 × 8 drawing flies at double size, with a waving hem.
+    b(ink,-40,v,23,21);b(trim,-39,v+1,21,19);
+    b(cloth,-38,v+2,19,17);
+    for(let j=0;j<4;j++)b(j<3?trim:ink,-41,v+j*5,2+round(sin(j+t*4)),5);
+    pixel(c,p.pixels,-37,v+2,stitch,2);
+  }else{
+    for(let j=0;j<18;j++){
+      const d=sin(j*.38+t*4);
+      b(ink,-35+j,-47+d,1,13);b(j>4?keel:'#d9586b',-35+j,-46+d,1,11);
+      b(j>4?'#ff7654':'#ffb44d',-35+j,-46+d,1,2);
+    }
+  }
   b(ink,-9,-32,6,15);b(keel,-8,-31,4,11);b(pale,-8,-30,3,3);
   b(ink,-11,-33,10,3);b(keel,-10,-33,7,2);b('#ff9f50',-10,-33,3,1);
   for(let j=0;j<4;j++){
     const v=(t*.62+j*.27)%1;
-    oval(c,'#f4c8bd77',-6-v*17,-34-11*v,1+v*2,1+v);
+    oval(c,'#f4c8bd77',-6-v*9,-34-11*v,1+v*2,1+v);
   }
   b(ink,-13,-23,24,15);b(gold,-12,-21,22,14);
   b(hull,-12,-19,20,13);
@@ -309,6 +321,28 @@ function squid(c,x,y,k,t,happy=false){
       if(j%3===1)box(c,'#ffb193',u-1,v,2,1);
     }
   }
+  c.restore();
+}
+// Tall and narrow, with a crown above the tentacles. Its head reaches
+// the height of the giant collision box at the centre of a jump.
+export function giant(c,x,y,k,t,happy=false){
+  c.save();c.translate(round(x),round(y));c.scale(k,k);
+  for(const s of [-1,1]){
+    for(let j=0;j<21;j++){
+      const u=s*(11+sin(t*3+j*.32)*3+j*.73),v=2-j*1.93;
+      oval(c,ink,u,v,4);
+      oval(c,j%6>4?'#ffab61':happy?'#9054ad':'#db3476',u,v,2);
+    }
+  }
+  monster(c,0,1,2.35,t,happy);
+  // A bright gold, three-pointed crown.
+  sprite(c,[
+    '.......kkk.......','......kywyk......','kkk....kyk....kkk',
+    'kwyk..kyyyk..kywk','.kyykkkyyykkkyyk.','.kyyyywwwwwyyyyk.',
+    '..kyyyyyryyyyyk..','..kwyyyrwryyywk..','..kyyyyyryyyyyk..',
+    '..koddoddoddodk..','..kyyyyyyyyyyyk..','...kkkkkkkkkkk...'
+  ],{k:ink,w:'#fffccb',y:'#ffcc38',o:'#fd9360',r:'#ff5166',d:'#b25142'},-13,-59,1.5);
+  star(c,1,-60,'#fffaad',1+round(1+sin(t*3)));
   c.restore();
 }
 export function foam(c,x,y,width,t,k=1,trail=true){

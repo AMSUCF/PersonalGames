@@ -5,7 +5,7 @@ import {storyData} from './map.js';
 import {encode} from './project.js';
 
 const runtime=['art','sea','ui','project','crossing','voyage','shell','lite'];
-const workshop=['title','main','maker','early','worlds','stories','agent','edition','pack','map'];
+const workshop=['title','main','chart','testbed','maker','early','worlds','stories','agent','edition','pack','map'];
 const modulePath=name=>'play/'+name+'.js';
 const encoder=new TextEncoder(),decoder=new TextDecoder();
 function b64(bytes){

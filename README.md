@@ -12,20 +12,26 @@ An **eight-minute** Three.js film for MLA 2027. A pixel heart passes through Log
 
 [Open the playable essay](https://anastasiasalter.net/PersonalGames/play.html) or choose **Play game** above the film. The film pauses and keeps its place. Press **G** in the film to put the [game QR code](images/play-qr.svg) on the projector. This is separate from the speaker's **Phone notes** code.
 
-**Make & play** starts with a letter for someone you miss. Each little workshop changes the game you will play. **Play sample** goes directly to the crossing. Each completed workshop saves in this browser when local storage is available. Choose a tool in the top row to revise it. The menu links to its moment in the film.
+**Make & play** opens a nine-wave level editor. Press **Jump** to clear the first squid. Swap in a giant and try the same jump. Click the pencil in a monster's speech bubble to write the message chasing the boat. A heart restores a lost life. Letters can be collected or left unread, depending on the goal you set.
 
-| Tool | What you make |
+Use **Play all** to try the entire sequence at your own pace. Each tile records what happened on that wave. Select a tile to go straight back to editing it. If your crossing fails, **Edit wave** returns you to the heart or letter that decided it. **Play sample** on the title screen takes you straight to a finished crossing.
+
+| Tool | What changes at sea |
 |---|---|
-| Logo | A flower of rotated squares becomes your seal. |
-| HyperCard | A button links your addressee to a destination. |
-| Flash | Drag the gold keyframe to shape the boat’s jump. |
-| Adventure Game Studio | Paint a path to one of three cats. Your passenger can save your last life. |
-| Inform 7 | Teach a robot a verb and try it at sea. |
-| Twine | Write the question, links and two endings of your letter. |
-| Bitsy | Paint an 8 × 8 character, walk it through a 16 × 16 room, and fly it on the boat. |
-| Agentic coding | Test a draft of *Inbox Zero*, inspect a collision, then decide which of your seven contributions to recover and what counts as winning. |
+| Logo | The turtle draws the seal on the spell button and the letter. Smaller turns add squares and make the spell last longer. |
+| HyperCard | Address the letter and link to a port. Each port sets a different current and crossing time. |
+| Flash | Drag the gold keyframe on the sea. Skim clears a squid. Spring also clears a giant. |
+| Adventure Game Studio | A path through the crates brings a cat aboard. It saves the first heart you would lose and one more for every heart on the path. |
+| Inform 7 | Write a verb on the boat’s action button. Make it turn monsters into outgoing mail, protect the hull or pull in letters. |
+| Twine | Edit linked passages and read both replies on the stamped letter that arrives at shore. |
+| Bitsy | Draw an 8 × 8 character, fly it on the boat and recolor the sea. |
+| Agentic coding | Let a simulated agent remake the crossing as *Inbox Zero*. Try the same wave in both versions and choose which parts to keep. |
 
-The agent is a local simulation. The scenes interpret the tools through a shared project and original pixel art. The collision test uses the same rule that costs a life at sea. If you took a hit in the draft, **Your hit** replays the positions from that moment. To return to the last act, choose **Replay the agent sequence** in the finished game’s menu.
+After Bitsy, **Play mine** runs the full game. **Keep mine** goes straight to the gift screen. **Try agent** hands a copy to the simulated coding agent. The comparison opens with your own creative choices selected. Pick **Agent’s game** to try its version, then bring back any part of yours. If the revised sea has too many giants for the boat to survive, you can change the route or raise the jump before giving the game away.
+
+Each completed workshop saves in this browser when local storage is available. Choose a tool in the top row to revise it. The menu links to its moment in the film.
+
+The agent is a local simulation. The collision test uses the same rule that costs a life at sea. If you took a hit in the draft, **Your hit** replays the positions from that moment. To return to the last act, choose **Replay the agent sequence** in the finished game’s menu.
 
 **At sea**, tap the water or press **Space** to jump. Press **X** or choose your verb to use it. **P** or **Escape** pauses. **Step mode** waits at every encounter. Jump for mail, jump over monsters, or press **↓** to let something pass. Letting three letters go can be a victory. In the workshops, use Tab and Enter to operate the controls. The arrow keys move the Flash keyframe and the character in Bitsy. In the drawing grid, use the arrows and Space to paint.
 
@@ -36,7 +42,7 @@ The agent is a local simulation. The scenes interpret the tools through a shared
 - **Game + tools** includes a **Remix** button and the workshops. The saved HTML also opens in Twine 2 via **Library → Import**. Twine reads the letter as three linked Harlowe passages. The browser version holds the full crossing and editor. Publishing a new file from Twine gives you the letter on its own.
 - **Game only** keeps the crossing and two endings. Its HTML omits the workshops and Twine map. This choice controls which editing interface you give someone. The file and URL remain readable.
 
-The game runs as a static website with no build step, external libraries or model calls. `play/project.js` holds the saved state and the fields each tool contributes. `play/crossing.js` handles movement, collisions, verbs and win conditions. `play/map.js` writes the Twine story, and `play/pack.js` assembles self-contained games from the same modules used on the web.
+The game runs as a static website with no build step, external libraries or model calls. `play/project.js` holds the saved state and the fields each tool contributes. `play/chart.js` edits the route and win condition. `play/testbed.js` rehearses single waves and the whole course with the same movement, collisions and verb rules in `play/crossing.js` that the gift runs. Existing links from the fifteen-wave version keep their original sequence and timing. `play/map.js` writes the Twine story, and `play/pack.js` assembles self-contained games from the same modules used on the web.
 
 
 ## Present from a phone
@@ -98,7 +104,7 @@ node tools/check-reader.cjs Phone-Notes.html
 
 The third argument to `tools/offline.py` embeds the game in the screening file. Omit it for a link to the published version. The optional sample from `tools/game.cjs` is a ready-to-play example that can also be imported into Twine.
 
-With the HTTP server running, use `node tools/check-game.cjs Reply-Tomorrow.html` to test making a game, playing the agent’s draft, undoing an edit, giving both editions, playing both endings, touch controls, and real-time and step play. To also test importing the result in Twine, set `TWINE_WEB` to the unpacked `web` directory of the [Twine 2.12.1 web release](https://github.com/klembot/twinejs/releases/tag/2.12.1). This uses a fresh browser context with local files only.
+With the HTTP server running, use `node tools/check-game.cjs Reply-Tomorrow.html` to test changing a wave, rehearsing it, playing the original crossing and the agent’s draft, undoing an edit, giving both editions, playing both endings, touch controls, and real-time and step play. To also test importing the result in Twine, set `TWINE_WEB` to the unpacked `web` directory of the [Twine 2.12.1 web release](https://github.com/klembot/twinejs/releases/tag/2.12.1). This uses a fresh browser context with local files only.
 
 To export the animation at 1920 × 1080 and 24 fps. The default render contains 11,520 frames. The assembly step adds chapters and the original `film/score.m4a` once. It also accepts multiple adjacent silent reels in chronological order.
 

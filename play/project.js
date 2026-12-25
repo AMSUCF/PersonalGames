@@ -18,15 +18,37 @@ export const palettes=[
 ];
 export const turns=[10,15,20,24,30,36,40,45,60,72];
 export const sprites=['003c7edbff666699','0042667e5a7e2c24','0066ffff7e3c1800','183c7e3c18187eff'];
+// Wave order is authored data. One character per slot keeps gift URLs short.
+// Links made before the level editor retain their original 15-wave course.
+export const legacyCourse='msmssmsmssmssms';
+export const starterCourse='smsbmshms';
+export const agentCourse='msmssmsms';
+export const pieces={s:'Squid',m:'Letter',b:'Giant',h:'Heart'};
+export const winds=['Gentle','Steady','Fast'];
+const subjects=['Action required','Following up','Quick question','Overdue','One last thing',
+  'Circling back','Reminder','Just checking in','Urgent'];
+export function subject(p,i){
+  if(!/[sb]/.test(p.course[i]))return '';
+  const index=p.course.slice(0,i).replace(/[^sb]/g,'').length;
+  return p.messages?.[i]||subjects[index%subjects.length];
+}
+export const mailCount=course=>course.split('m').length-1;
+export const validGoal=(course,goal)=>mailCount(course)>=[0,3,1][goal];
+// Each extra heart picked up on the pier pays for one more rescue.
+export const treats=[[2,0],[4,1]];
+export function saves(p){
+  if(!spared(p,3)||p.cat<0)return 0;
+  return 1+treats.filter(([col,row])=>p.walk[col]===row).length;
+}
 export const example={
   turn:30, repeat:12, to:'Pip', shore:0, arc:76, apex:50, cat:0, walk:[1,1,0,0,0,1,0],
   word:'Wonder', effect:0, question:'The lamp is still on. What will you say?',
   choices:[['Reply tonight','I saved you a seat by the window. The kettle’s on.'],
            ['Wait for morning','Sleep well. The sea will still be here tomorrow.']],
-  pixels:sprites[1], palette:0, goal:0, hull:true, kept:127
+  pixels:sprites[1], palette:0, goal:0, hull:true, kept:127, course:starterCourse, ownSea:true, messages:[]
 };
 
-export const fresh=()=>copy({...example,repeat:8,shore:-1,arc:30,walk:[],cat:-1});
+export const fresh=()=>copy({...example,repeat:8,shore:-1,arc:58,apex:45,walk:[],cat:-1});
 export function copy(o){return JSON.parse(JSON.stringify(o))}
 export const clamp=(n,lo,hi)=>Math.min(hi,Math.max(lo,n));
 
@@ -40,6 +62,9 @@ const num=(v,lo,hi,d)=>Number.isInteger(v)&&v>=lo&&v<=hi?v:d;
 export function validate(raw,draft=false){
   const o=raw||{},d=example;
   const turn=turns.includes(o.turn)?o.turn:d.turn;
+  const course=typeof o.course==='string'&&/^(?:[smbh]{9}|[smbh]{15})$/.test(o.course)?o.course:legacyCourse;
+  const messages=Array.isArray(o.messages)?Array.from(o.messages.slice(0,course.length),value=>text(value,22,'')):[];
+  while(messages.length&&!messages.at(-1))messages.pop();
   return {
     turn,repeat:draft?num(o.repeat,1,36,8):360/turn,
     to:text(o.to,24,d.to),shore:num(o.shore,draft?-1:0,2,d.shore),
@@ -51,7 +76,7 @@ export function validate(raw,draft=false){
     choices:d.choices.map((row,i)=>row.map((alt,j)=>text(o.choices?.[i]?.[j],j?140:24,alt))),
     pixels:typeof o.pixels==='string'&&/^[a-f0-9]{16}$/.test(o.pixels)&&o.pixels!=='0000000000000000'?o.pixels:d.pixels,
     palette:num(o.palette,0,2,0),goal:num(o.goal,0,2,0),
-    hull:o.hull!==false,kept:num(o.kept,0,127,127)
+    hull:o.hull!==false,kept:num(o.kept,0,127,127),course,ownSea:o.ownSea!==false,messages
   };
 }
 // Each bit belongs to one tool. Keep the complete original ONLY in local
@@ -62,7 +87,7 @@ export const fields=[
   ['turn','repeat'],['to','shore'],['arc','apex'],['cat','walk'],
   ['word','effect'],['question','choices'],['pixels','palette']
 ];
-export const stock=()=>({...copy(example),kept:0,to:'Player',palette:1,turn:72,repeat:5,
+export const stock=()=>({...copy(example),kept:0,course:agentCourse,ownSea:false,to:'Player',shore:1,palette:1,turn:72,repeat:5,
   word:'Shield',effect:1,pixels:sprites[0],goal:2,hull:false,
   question:'All messages processed. What next?',
   choices:[['Archive','Your inbox has been archived.'],['Dismiss','All notifications cleared.']]});
@@ -71,6 +96,11 @@ export function build(project){
   fields.forEach((keys,i)=>{
     if(!spared(p,i))for(const key of keys)p[key]=draft[key];
   });
+  if(!p.ownSea){p.course=draft.course;p.messages=[]}
+  // A deleted monster must never leave a private subject in the link.
+  p.messages=p.messages.map((value,i)=>/[sb]/.test(p.course[i])?value:'');
+  while(p.messages.length&&!p.messages.at(-1))p.messages.pop();
+  if(!validGoal(p.course,p.goal))p.goal=0;
   return p;
 }
 

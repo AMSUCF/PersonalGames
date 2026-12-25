@@ -1,10 +1,11 @@
+import {postcard,postmark} from './voyage.js';
 import {skies,palettes,sprites,clamp,setPixel} from './project.js';
 import {find,all,btn,ico,icon,esc,drag,canvasFor} from './ui.js';
 import {box,pixel,sin,round,floor} from './art.js';
 
 export function twine({p,app,layout,ready}){
   layout({
-    css:'twine',title:'Branch the story',intro:'Follow a [[link]] to read an ending. Use the pencil to rewrite it.',
+    css:'twine',title:'Write the ending',intro:'Edit the passages. Follow a link to read what arrives on shore.',
     stage:`<div class="passages">
       <div class="rootNode">
         ${btn('edit0',`<b>${icon('mail')} Arrival ${icon('edit')}</b><span id="prompt"></span>`,'passage')}
@@ -15,8 +16,7 @@ export function twine({p,app,layout,ready}){
       </svg>
       <div class="leaves">${[0,1].map(i=>btn('edit'+(i+1),`<b><span id="name${i}"></span>${icon('edit')}</b><span id="response${i}"></span>`,'passage')).join('')}</div>
     </div>`,
-    controls:`<div class="readPath" role="status"></div>
-      <div class="row">${btn('write',icon('edit')+'Edit story','chip')}${btn('return',icon('back')+'Start passage','chip','hidden')}</div>`,
+    controls:`<div class="row">${btn('write',icon('edit')+'Edit story','chip')}</div>`,
     done:'Keep story'
   });
   const reader=find('.readPath');
@@ -30,11 +30,11 @@ export function twine({p,app,layout,ready}){
     follow(-1);
   }
   function follow(selected){
-    find('[data-act=return]').hidden=selected<0;
+
     all('.leaves button').forEach((b,i)=>b.classList.toggle('followed',selected===i));
     all('.threads path').forEach((path,i)=>path.classList.toggle('on',selected===i));
     all('.links button').forEach((b,i)=>b.setAttribute('aria-pressed',selected===i));
-    reader.innerHTML=`<b>For ${esc(p.to)},</b><p dir="auto">${esc(selected<0?p.question:p.choices[selected][1])}</p>`;
+    reader.innerHTML=postcard(p,selected);postmark(p);
     ready(selected>=0,selected>=0?'A path to the ending':'Follow one link');
   }
   function write(n){
@@ -69,8 +69,8 @@ export function twine({p,app,layout,ready}){
   return {act(key){
     if(key==='write')write(0);
     if(key.startsWith('edit'))write(Number(key.slice(-1)));
-    if(key.startsWith('link')){app.fx('turn');follow(Number(key.slice(-1)))}
-    if(key==='return')follow(-1);
+    if(key.startsWith('link')||key.startsWith('choice')){app.fx('turn');follow(Number(key.slice(-1)))}
+    if(key==='back')follow(-1);
   }};
 }
 
@@ -131,7 +131,7 @@ function route(from,x,y){
 
 export function bitsy({p,app,layout,ready}){
   layout({
-    css:'bitsy',title:'Draw yourself',intro:'Paint your character. Tap the boat or walk there with the arrow keys to raise your flag.',
+    css:'bitsy',title:'Fly your flag',intro:'Draw a flag and recolor the sea. Walk to the boat or press Board.',
     stage:`<div class="bitPair"><div><b>8 × 8</b>
       <canvas id="paint" width="160" height="160" tabindex="0" role="application" aria-label="Pixel grid. Move with arrows, toggle a pixel with Space."></canvas>
       </div><div><b>16 × 16</b><canvas id="tiny" width="128" height="128" tabindex="0" role="application" aria-label="Walk to the boat. Use arrow keys or the Board button."></canvas>
@@ -140,7 +140,7 @@ export function bitsy({p,app,layout,ready}){
        ${ico('undo','undo','Undo drawing','chip')}${btn('clear','Clear','chip')}</div>
       <div class="row palette">${palettes.map(([a,b,c],i)=>btn('color'+i,`<i style="--a:${a};--b:${b};--c:${c}"></i>${skies[i]}`,'chip')).join('')}</div>
       <div class="row boardRow">${btn('board',icon('arrow')+'Board','cream small')}</div>`,
-    done:'Raise flag'
+    done:'See my game'
   });
   const el=find('#paint'),c=canvasFor('#paint'),tiny=canvasFor('#tiny'),undo=[];
   let pos=[3,12],queue=[],ink=false,u=3,v=3,found=false,timer=0;

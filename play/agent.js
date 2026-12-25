@@ -1,8 +1,10 @@
-import {build,spared,allTools,copy,stock,clamp,tools,goals,shores,cats,skies} from './project.js';
+import {build,spared,allTools,copy,stock,clamp,tools,goals,cats,skies,saves,mailCount,validGoal} from './project.js';
 import {btn,mark,go,esc,icon,find,all,canvasFor} from './ui.js';
-import {box,oval,line,glow,seal,letter,cat,pixel,star,heart,sin,cos,round,mix,TAU} from './art.js';
-import {island,boat,monster,foam,coast} from './sea.js';
-import {height,airtime,probe,bounds,contact} from './crossing.js';
+import {box,oval,line,glow,seal,letter,cat,pixel,star,sin,cos,round,mix,TAU} from './art.js';
+import {boat,monster} from './sea.js';
+import {field,rehearsal} from './testbed.js';
+import {postcard,postmark} from './voyage.js';
+import {height,airtime,probe,bounds,contact,canCross,castTime} from './crossing.js';
 import {room} from './maker.js';
 
 const ease=x=>{x=clamp(x,0,1);return x*x*(3-2*x)};
@@ -137,18 +139,18 @@ export function agent(app,{resume}){
       <p class="activity" role="status"></p>
       <div class="row">${go('Run agent','invoke')}${btn('skip','Skip animation','chip','hidden')}
         ${btn('try',icon('controller')+'Try draft','primary','hidden')}
-        ${btn('inspect','Inspect it','chip','hidden')}</div>
+        ${btn('inspect','Inspect it','chip','hidden')}${btn('mine','Back to mine','quiet')}</div>
       <span class="local-label">Simulated locally · no AI service</span>
     </div></section>`;
   const c=canvasFor('.work canvas'),words=all('.cycles li');
   let at=0,began=null,phase=-2;
   const prompts=[
-    'You made a game for '+p.to+'. Hand it to the agent.',
-    'Reading seven tools and a letter…',
+    'You made a game for '+build(p).to+'. Let the agent rewrite a copy.',
+    'Reading '+build(p).course.length+' waves and a letter…',
     'Writing a rule for every message…',
     'Running a game called Inbox Zero…',
     probe(draft.hull).filter(r=>r.hit!==r.expected).length+' collision tests failed.',
-    'The agent replaced your letter with a score. Now you have to clear the inbox.'
+    'The agent rewrote your sea and replaced the letter for '+build(p).to+' with an inbox score.'
   ];
   function setPhase(n){
     if(phase===n)return;
@@ -160,6 +162,7 @@ export function agent(app,{resume}){
     find('.intake .activity').textContent=prompts[n+1];
     find('.briefing h1').textContent=n===4?'Inbox Zero':'One prompt';
     find('.briefing blockquote').textContent=n===4?'“Catch every letter. Leave nothing unread.”':'“Make me a game about evading ocean monsters.”';
+    find('[data-act=mine]').hidden=n>=0&&n<4;
     find('[data-act=invoke]').hidden=n>=0;
     find('[data-act=skip]').hidden=n<0||n>=4;
     find('[data-act=try]').hidden=find('[data-act=inspect]').hidden=n<4;
@@ -168,6 +171,7 @@ export function agent(app,{resume}){
   if(resume)began=-5;
   setPhase(resume?4:-1);
   function act(key){
+    if(key==='mine')app.show(app.save.next===8?'edition':'chart');
     if(key==='invoke')began=at-(app.quiet?5:0);
     if(key==='skip')began=at-5;
     if(key==='try')app.show('gift',{project:draft,trial:true});
@@ -227,10 +231,10 @@ function diagram(c,t,p,probeTest,fit){
 export function inspect(app,{report,revision}){
   app.tools(7);
   const p=copy(revision||app.save.project);
-  if(!revision){p.kept=0;p.goal=2;p.hull=false}
+  if(!revision)p.hull=false;
   const played=report?`You caught ${report.caught} of ${report.max} letters and took ${report.hits} ${report.hits===1?'hit':'hits'}. `:'';
-  const boatDraft=build(p),miss=report?.miss;
-  let sample=0,fit=Number(p.hull);
+  const boatDraft=revision?build(p):stock(),miss=report?.miss;
+  let sample=0,fit=Number(p.hull),edited=!!revision;
   app.view.innerHTML=`<section class="desk debugger">
     <header class="briefing">${heading()}<h1>Was that<br> a hit?</h1>
       <p>${played}The agent counts a hit when these boxes touch. Try shrinking the boat’s box.</p>
@@ -271,13 +275,16 @@ export function inspect(app,{report,revision}){
       b.setAttribute('aria-pressed',sample===j);
     });
     find('[data-act=fit]').innerHTML=p.hull?icon('undo')+'Restore agent’s box':icon('full')+'Shrink it & retest';
-    setRail(0,p.kept);
+    setRail(0,boatDraft.kept);
   }
   update();
   return {index:7,background:(c,w,h)=>room(7,c,w,h),act(key){
-    if(key==='fit'){p.hull=!p.hull;app.fx(p.hull?'catch':'draw');update()}
+    if(key==='fit'){edited=true;p.hull=!p.hull;app.fx(p.hull?'catch':'draw');update()}
     if(key.startsWith('case')){sample=Number(key.slice(-1));update()}
-    if(key==='rules')app.show('spare',{draft:p,report});
+    if(key==='rules'){
+      if(!edited)p.hull=app.save.project.hull;
+      app.show('spare',{draft:p,report});
+    }
     if(key==='retry')app.show('gift',{project:stock(),trial:true});
   },tick(now,dt,t){
     fit=app.quiet?Number(p.hull):mix(fit,Number(p.hull),Math.min(1,dt*14));
@@ -285,71 +292,104 @@ export function inspect(app,{report,revision}){
   }};
 }
 
-function preview(c,p){
-  const w=292,h=126;
-  const sky=coast(w,h,p.palette,.68,.65,.68);
-  return t=>{
-    const y=sky(c,t,t*5);
-    island(c,241,y+7,.83,p.shore,t);
-    const x=79,v=y+13;
-    const u=clamp((t%5.5-3.3)/airtime,0,1);
-    const z=.55*height(p.arc,p.apex,u*airtime);
-    if(z===0)foam(c,x-15,v+3,34,t);
-    boat(c,x,v-z+sin(t*3),1.2,t,p,z?(u-.5)*.55:.044*sin(t*2));
-    if(spared(p,0)){
-      glow(c,155,37,30,'#ffd86f80');seal(c,155,37,22,p,'#fff29c',.11*t);
-    }
-    letter(c,155,38+sin(t*3),1.14);
-    if(spared(p,5)){
-      for(let j=0;j<2;j++){
-        line(c,'#fff6c898',155,47,146+18*j,55);
-        heart(c,142+j*18,55);
-      }
-    }
-  };
-}
-
+// The inspection changes the hitbox only. Start with the maker's other
+// choices intact. Template and individual toggles operate on this copy.
 export function spare(app,{draft,report}){
   const p=copy(draft||app.save.project);
+  const source=app.save.project;
+  const mine=()=>p.kept===allTools&&p.ownSea;
+  const empty=()=>!p.kept&&!p.ownSea;
   app.tools(7);
-  const descriptions=[p.repeat+' squares',p.to,p.arc+' px',cats[p.cat],p.word,p.choices[0][0],skies[p.palette]];
-  const labels=['Seal','Letter to','Jump','Cat','Verb','Story','Flag'];
-  app.view.innerHTML=`<section class="salvage">
+  const originals={...p,kept:allTools};
+  const descriptions=[
+    castTime(originals).toFixed(1)+' s',p.to,p.arc+' px',cats[p.cat]+' × '+saves(originals),
+    p.word,p.choices[0][0],skies[p.palette],p.course.length+' waves'
+  ];
+  const labels=['Seal','Port for','Jump','Cat','Verb','Story','Flag','Sea'];
+  app.view.innerHTML=`<section class="bench remix" style="--accent:#96f9e3">
     <header class="briefing">${heading()}<h1>What will you spare?</h1>
-      <p>Bring back what matters. Choose what it means to win.</p></header>
-    <div class="restore">
-      <div class="pick-tools">
-        ${labels.map((text,i)=>btn('spare'+i,`${mark(i)}<span>${text}<b dir="auto">${esc(descriptions[i])}</b></span>${icon('check')}`,'tool-choice',`title="${esc(tools[i][0]+' · '+descriptions[i])}"`)).join('')}
-        ${btn('all','Spare all','every')}
+      <p>Try either version. Tick the parts you want to keep from yours.</p>
+    </header>
+    <div class="sheet">
+      <div class="compare">
+        ${btn('all','My game','chip')}${btn('template','Agent’s game','chip')}
       </div>
-      <div class="revision">${btn('debug',icon('edit')+'<span>Collision box · '+(p.hull?'Fits hull':'Oversized')+'</span>','chip')}</div>
+      <div class="pick-tools">
+        ${labels.map((text,i)=>btn('spare'+i,`${i===7?icon('controller'):mark(i)}<span>${text}<b dir="auto">${esc(descriptions[i])}</b></span>${icon('check')}`,'tool-choice',`title="${esc((i===7?'Level':tools[i][0])+' · '+descriptions[i])}"`)).join('')}
+      </div>
+      <div class="win-choices">${goals.map((goal,i)=>btn('goal'+i,goal,'chip')).join('')}</div>
     </div>
-    <div class="choice-preview">
-      <canvas width="292" height="126" aria-hidden="true"></canvas>
-      <div class="version"></div>
-      <div class="goal-list">${[2,1,0].map(j=>btn('goal'+j,goals[j],'chip')).join('')}</div>
-      <div class="apply">${go('Build game','build')}</div>
+    ${field(build(p))}
+    <div class="readPath" hidden></div>
+    <div class="next-step">
+      <div class="revision">${btn('debug',icon('edit')+'<span>Collision box · '+(p.hull?'Fits hull':'Oversized')+'</span>','chip')}</div>
+      ${go('Build game','build')}
+      <span class="mix-warning" role="status"></span>
+      ${btn('boost','Set jump to 99 px','chip','hidden')}
     </div>
   </section>`;
-  const c=canvasFor('.choice-preview canvas');
-  let draw;
-  function update(){
+  const panel=rehearsal(app),book=find('.readPath');
+  let ok=true;
+  function story(page){
+    find('.playfield').hidden=true;book.hidden=false;
+    const v=build(p);
+    book.innerHTML=postcard(v,page)+btn('sea',icon('controller')+'Test at sea','chip');
+    postmark(v);
+  }
+  function update(changed=-1){
     setRail(0,p.kept);
-    all('.pick-tools .tool-choice').forEach((b,i)=>b.setAttribute('aria-pressed',spared(p,i)));
-    find('[data-act=all]').textContent=p.kept===allTools?'Use template':'Spare all';
-    const values=build(p);
-    find('.version').textContent=values.kept?'For '+values.to+' · '+shores[values.shore]+' · '+values.word:'Inbox Zero · Agent template';
-    draw=preview(c,values);
-    for(let i=0;i<3;i++)find('[data-act=goal'+i+']').setAttribute('aria-pressed',p.goal===i);
+    all('.pick-tools .tool-choice').forEach((b,i)=>b.setAttribute('aria-pressed',i===7?p.ownSea:spared(p,i)));
+    const jump=find('[data-act=spare2]');
+    find('b',jump).textContent=p.arc+' px';
+    jump.title=tools[2][0]+' · '+p.arc+' px';
+    find('[data-act=all]').setAttribute('aria-pressed',mine());
+    find('[data-act=template]').setAttribute('aria-pressed',empty());
+    const v=build(p);
+    find('[data-act=debug] span').textContent='Collision box · '+(p.hull?'Fits hull':'Oversized');
+    all('.win-choices button').forEach((b,i)=>{
+      b.setAttribute('aria-pressed',p.goal===i);
+      b.disabled=!validGoal(v.course,i);
+    });
+    const stuck=!canCross(v),missing=!validGoal(v.course,p.goal);
+    ok=!missing&&!stuck;
+    find('.mix-warning').textContent=missing?'Choose a goal for '+mailCount(v.course)+' letters.':
+      stuck?'This jump can’t clear enough giants.':'';
+    find('[data-act=boost]').hidden=!stuck;
+    find('[data-act=build]').disabled=!ok;
+    if(changed===5){story();return}
+    find('.playfield').hidden=false;book.hidden=true;
+    let n=panel.wave;
+    if(changed===0||changed===3||changed===4){
+      const target=changed===4&&v.effect===2?/m/:/[sb]/;
+      if(!target.test(v.course[n]))n=v.course.search(target);
+    }
+    if(changed===2)n=v.course.indexOf('b');
+    panel.ready(v,n<0?0:n);
+    if(changed===2)panel.play('jump');
+    if(changed===0||changed===4)panel.play('spell');
+    if(changed===3)panel.play('pass');
   }
   update();
   return {index:7,background:(c,w,h)=>room(7,c,w,h),act(key){
-    if(key==='build'){app.finish(7,p);return}
+    if(key==='build'&&ok){app.finish(7,p);return}
     if(key==='debug'){app.show('inspect',{report,revision:p});return}
-    if(key==='all'){p.kept=p.kept===allTools?0:allTools;app.fx('turn')}
-    if(key.startsWith('spare')){p.kept^=1<<Number(key.slice(-1));app.fx('draw')}
-    if(key.startsWith('goal'))p.goal=Number(key.slice(-1));
+    if(key.startsWith('choice')){story(Number(key.at(-1)));return}
+    if(key==='back'){story();return}
+    if(panel.act(key))return;
+    if(key==='all'||key==='template'){
+      const own=key==='all';
+      p.kept=own?allTools:0;p.ownSea=own;
+      p.goal=own?source.goal:2;p.hull=own;app.fx('turn');
+    }
+    if(key.startsWith('spare')){
+      const i=Number(key.at(-1));
+      if(i===7)p.ownSea=!p.ownSea;
+      else p.kept^=1<<i;
+      app.fx('draw');update(i);return;
+    }
+    if(key.startsWith('goal'))p.goal=Number(key.at(-1));
+    if(key==='boost'){p.arc=99;p.apex=32;p.kept|=4;update(2);return}
     update();
-  },tick(now,dt,t){draw(t)}};
+  },key(k,e){if(book.hidden)return panel.key(k,e)},tick(...args){if(book.hidden)panel.tick(...args)}};
 }
 export const finale={agent,inspect,spare};

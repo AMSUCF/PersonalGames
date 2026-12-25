@@ -2,6 +2,7 @@ import {build,encode,spared,goals,shores} from './project.js';
 import {all,find,esc,icon,btn} from './ui.js';
 import {star,seal,box,glow,heart,letter,sin,cos,round} from './art.js';
 import {coast,island,boat,foam} from './sea.js';
+import {canCross} from './crossing.js';
 import {publicGame} from './shell.js';
 import {downloadGame} from './pack.js';
 
@@ -109,6 +110,7 @@ function keepsake(c,w,h,p){
 
 export function edition(app,{give=false,remix=false}){
   const project=app.save.project,p=build(project);
+  const possible=canCross(p);
   app.tools(-1,8);
   all('.rail button').forEach((b,i)=>{
     if(i===7||spared(p,i))b.classList.add('done');
@@ -116,26 +118,28 @@ export function edition(app,{give=false,remix=false}){
   });
   app.view.innerHTML=`<div class="voyage-intro finish">
     <div class="brief">
-      <div class="kicker">${remix?'Your remix':p.kept?'Your game is ready':'Agent edition'}</div>
-      <h1 dir="auto">${p.kept?'For '+esc(p.to):'Inbox Zero'}</h1>
+      <div class="kicker">${remix?'Your remix':p.kept||p.ownSea?'Your game is ready':'Agent edition'}</div>
+      <h1 dir="auto">${p.kept||p.ownSea?'For '+esc(p.to):'Inbox Zero'}</h1>
       <p>${esc(shores[p.shore])} &nbsp;·&nbsp; ${goals[p.goal]}</p>
       <div class="setout">
         ${btn('play',icon('controller')+'Play game','primary')}
-        ${btn('give',icon('share')+'Give game','secondary')}
+        ${possible?btn('give',icon('share')+'Give game','secondary'):btn('fix','Fix crossing','secondary')}
       </div>
       <div class="edit-row">
+        ${btn('sea',icon('controller')+'Edit sea','chip')}
         ${btn('edit',icon('edit')+'Change rules','chip')}
         ${app.canUndo?btn('undo',icon('undo')+'Undo','chip'):''}
       </div>
-      <p class="edit-note">Choose a tool above to change what it made.</p>
+      <p class="edit-note">${possible?'Choose a tool above to change what it made.':'Too many giants for this jump. Edit your waves or raise the jump before gifting.'}</p>
     </div>
     <div class="bottom-note">${app.watch(414,'What survives?')}</div>
   </div>`;
   return {background:(c,w,h)=>keepsake(c,w,h,p),enter(){
-    if(give)deliver(app,project);
+    if(give&&possible)deliver(app,project);
   },act(key){
     if(key==='play')app.show('gift',{project,made:true});
-    if(key==='give')deliver(app,project);
+    if(key==='give'&&possible)deliver(app,project);
+    if(key==='sea'||key==='fix')app.show('chart');
     if(key==='edit')app.show('spare');
     if(key==='undo')app.undo();
   }};

@@ -1,7 +1,7 @@
 // Run with "node tools/check-crossing.mjs". No DOM or clock mocks needed.
 import assert from 'node:assert/strict';
-import {Crossing,airtime,bounds,height,probe} from '../play/crossing.js';
-import {allTools,build,copy,decode,encode,example,fields,stock,validate} from '../play/project.js';
+import {Crossing,airtime,bounds,height,probe,castTime,canCross,waves} from '../play/crossing.js';
+import {allTools,build,copy,decode,encode,example,fields,stock,validate,subject,legacyCourse,agentCourse,starterCourse,saves,validGoal} from '../play/project.js';
 
 function solve(p,policy,extra={}){
   const run=new Crossing(p,{step:true,...extra});
@@ -16,6 +16,7 @@ function solve(p,policy,extra={}){
   }
   return run;
 }
+const classic={...example,course:legacyCourse};
 const every=()=>'jump';
 const unread=(run,e)=>e.mail?'pass':'jump';
 
@@ -26,7 +27,7 @@ for(const hull of [true,false]){
   const results=probe(hull);
   assert.deepEqual(results.map(t=>t.hit),hull?[false,false,true]:[true,true,true]);
   for(let arc=55;arc<=100;arc++)for(let apex=30;apex<=70;apex++){
-    const p={...example,arc,apex,hull,goal:2};
+    const p={...classic,arc,apex,hull,goal:2};
     assert.equal(height(arc,apex,airtime*apex/100),arc);
     assert.equal(height(arc,apex,0),0);
     assert.equal(height(arc,apex,airtime),0);
@@ -37,7 +38,7 @@ for(const hull of [true,false]){
 }
 assert.equal(count,3772);
 for(const hull of [true,false]){
-  const p={...example,hull};
+  const p={...classic,hull};
   for(const [goal,whenCatching,whenPassing] of [[0,true,true],[1,false,true],[2,true,false]]){
     assert.equal(solve({...p,goal},every).win,whenCatching);
     assert.equal(solve({...p,goal},unread).win,whenPassing);
@@ -47,35 +48,99 @@ for(const hull of [true,false]){
   const trial=solve(stock(),every,{trial:true});
   assert(trial.win&&trial.max===2&&trial.events.length===4);
 }
-const rescue=solve(example,(r,e,i)=>i<6?'pass':'jump');
-assert(rescue.win&&rescue.saved&&rescue.life===1&&rescue.hits===3);
+const rescue=solve(classic,(r,e,i)=>i<6?'pass':'jump');
+assert(rescue.win&&rescue.rescues===0&&rescue.life===2&&rescue.hits===3);
+assert.equal(rescue.events[1].out,'rescue');
+assert.equal(rescue.events[3].out,'rescue');
+assert.equal(rescue.events[4].out,'hit');
 const loss=solve(stock(),()=>'pass');
-assert(!loss.win&&!loss.life&&!loss.saved&&loss.hits===3);
+assert(!loss.win&&!loss.life&&!loss.rescues&&loss.hits===3);
 assert(loss.firstMiss.x<bounds(false).time&&loss.firstMiss.x>bounds(true).time);
 for(const [effect,outcome] of [[0,'star'],[1,'peace'],[2,'caught']]){
   let cast=false;
-  const r=solve({...example,effect},(r,e)=>{
+  const r=solve({...classic,effect},(r,e)=>{
     if(!cast&&!!e.mail===(effect===2)){cast=true;return 'spell'}
     return 'jump';
   });
   assert(r.win&&!r.hits&&r.events[effect===2?0:1].out===outcome);
 }
-const real=new Crossing(example);
+// Even a spell that lasts across several waves must leave every step visible.
+for(const effect of [0,1,2]){
+  const trail={...example,turn:10,repeat:36,course:'bmsbmshms',shore:2,effect};
+  const seen=[];
+  solve(trail,(run,e)=>{seen.push(e.id);return e.id===0?'spell':e.mail?'pass':'jump'});
+  assert.deepEqual(seen,[0,1,2,3,4,5,6,7,8]);
+}
+const real=new Crossing(classic);
 assert(real.action('jump')&&!real.action('jump'));
 assert(real.action('spell')&&!real.action('spell'));
 real.tick(38);
 assert(real.done&&!real.win&&!real.life);
 
+// Move a wave, try it on its own, then compare the very same moment of a
+// full playthrough. A different order of the same pieces can decide a run.
+function tryOne(p,wave,move){
+  const test=new Crossing(p,{step:true,wave});
+  assert(test.waiting&&test.action(move));
+  test.tick(2);
+  return test;
+}
+const solo={...example,kept:119,arc:58,apex:45};
+assert.deepEqual(waves(solo).map(e=>e.kind).join(''),starterCourse);
+assert.equal(tryOne(solo,0,'jump').events[0].out,'passed');
+assert.equal(tryOne(solo,1,'jump').events[0].out,'caught');
+assert.equal(tryOne(solo,3,'jump').events[0].out,'hit');
+assert.equal(tryOne({...solo,arc:82},3,'jump').events[0].out,'passed');
+assert.equal(tryOne(solo,6,'jump').events[0].out,'repair');
+assert.equal(tryOne(solo,6,'pass').events[0].out,'drift');
+assert.equal(tryOne(solo,3,'spell').events[0].out,'star');
+assert.equal(tryOne({...solo,effect:1},3,'spell').events[0].out,'peace');
+assert.equal(tryOne({...solo,effect:2},1,'spell').events[0].out,'caught');
+assert.equal(tryOne({...solo,effect:2},3,'spell').events[0].out,'hit');
+for(const shore of [0,1,2]){
+  const run=solve({...solo,shore},every);
+  assert(run.win);
+  for(const e of run.events){
+    const single=tryOne({...solo,shore},e.id,'jump');
+    assert.equal(e.out,single.events[0].out);
+  }
+}
+const easy={...solo,course:'bbhbmmmmm',effect:2};
+const hard={...easy,course:'bbbhmmmmm'};
+assert(solve(easy,every).win&&!solve(hard,every).win);
+assert(canCross(easy)&&!canCross(hard)&&canCross({...hard,arc:99}));
+assert(!canCross({...hard,course:'bbbbbbbbb'}));
+assert(canCross({...hard,course:'bbbbbbbbb',arc:99,hull:false}));
+assert(validGoal('mmmmmmmmm',2)&&validGoal('msmsmssss',1));
+assert(!validGoal('mmsssssss',1)&&!validGoal('sssssssss',2));
+assert.equal(build({...example,course:'sssssssss',goal:2}).goal,0);
+
+// The seal, port and dock path change how many hazards can be survived.
+const firstSpell=(run,e,i)=>i?'pass':'spell';
+const shield={...solo,effect:1,course:'ssmmmmmmm',shore:1};
+const short=solve({...shield,turn:72,repeat:5},firstSpell);
+const long=solve({...shield,turn:10,repeat:36},firstSpell);
+assert(castTime(short.p)<castTime(long.p)&&short.hits===1&&!long.hits);
+const port=shore=>solve({...shield,turn:24,repeat:15,shore},firstSpell);
+assert(port(0).duration>port(1).duration&&port(1).duration>port(2).duration);
+assert(port(0).hits===1&&port(2).hits===0);
+const oneSave={...example,course:'ssssmmmmm',walk:[1,1,2,2,1,2,2]};
+const extraSave={...oneSave,walk:[1,1,0,0,1,2,2]};
+assert.equal(saves(oneSave),2);assert.equal(saves(extraSave),3);
+assert.equal(saves({...oneSave,walk:[1,1,2,1,0,1,1]}),1);
+assert(solve(extraSave,()=>'pass').life>solve(oneSave,()=>'pass').life);
+
 // A saved source may hold private drafts. Neither share mode may include
 // discarded text. Decoding and rebuilding are stable for all 128 mixes.
 const original={
   ...example,turn:10,repeat:36,arc:91,apex:33,cat:2,walk:[1,1,0,1,1,2,2],to:'Wren <&> 蓮',
-  shore:2,word:'Rest 🌙',question:'What about the red door?',palette:2,
+  messages:['One last revision','', 'Old mail'],shore:2,word:'Rest 🌙',question:'What about the red door?',palette:2,
   choices:[['One','</script> Mail 🧡'],['Two','Other reply > 🔮']]
 };
 const prior=copy(original);
-for(let kept=0;kept<=allTools;kept++){
-  const p={...original,kept},built=build(p);
+for(let kept=0;kept<=allTools;kept++)for(const ownSea of [true,false]){
+  const p={...original,kept,ownSea},built=build(p);
+  assert.equal(built.course,ownSea?starterCourse:agentCourse);
   assert.deepEqual(build(built),built);
   fields.forEach((keys,i)=>{
     const from=kept&(1<<i)?p:stock();
@@ -86,13 +151,24 @@ for(let kept=0;kept<=allTools;kept++){
     assert(/^[a-z0-9_-]+$/i.test(payload));
     const raw=Buffer.from(payload,'base64url').toString();
     assert.equal(raw.includes('Wren'),!!(kept&2));
+    assert.equal(raw.includes('One last revision'),ownSea);
     assert.equal(raw.includes('Other reply'),!!(kept&32));
     assert.deepEqual(decode(payload),{project:built,editable});
   }
 }
 assert.deepEqual(original,prior);
+assert.equal(subject(original,0),'One last revision');
+const removed=build({...original,course:'msmsshshm'});
+assert(!JSON.stringify(removed).includes('One last revision'));
+assert(!JSON.stringify(removed).includes('Old mail'));
+assert.equal(subject(removed,0),'');
 assert.throws(()=>decode('x'.repeat(10001)));
 assert.throws(()=>decode('broken'));
 assert.equal(validate({pixels:[example.pixels]}).pixels,example.pixels);
-assert.deepEqual(validate({apex:-2,hull:null,to:{},word:{},pixels:'bad'}),{...example,walk:[]});
-console.log(count+' jump and collision pairs, three goals, spell effects, rescue, both endings of a run and 256 gift variants passed.');
+assert.deepEqual(validate({apex:-2,hull:null,to:{},word:{},pixels:'bad'}),{...classic,walk:[]});
+for(const bad of ['zzzzzzzzz','msmsm','bad',{},[],false,undefined]){
+  assert.equal(validate({course:bad}).course,legacyCourse);
+}
+const v1=copy(classic);delete v1.course;delete v1.ownSea;
+assert.deepEqual(decode(Buffer.from(JSON.stringify([1,1,v1])).toString('base64url')).project,classic);
+console.log(count+' jump and collision pairs, authored waves, three goals, spells, saves, port speeds, old links and 512 gift variants passed.');

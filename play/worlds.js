@@ -1,5 +1,5 @@
-import {cats,spells,verbs,clamp} from './project.js';
-import {find,all,btn,ico,icon,esc,drag,canvasFor} from './ui.js';
+import {cats,spells,verbs,clamp,treats,saves} from './project.js';
+import {find,all,btn,ico,esc,drag,canvasFor} from './ui.js';
 import {line,box,canvas,glow,oval,star,letter,cat,heart,sprite,rng,cos,sin,mix,round,floor,TAU} from './art.js';
 import {coast,monster,island} from './sea.js';
 import {spell} from './voyage.js';
@@ -126,7 +126,7 @@ function courier(c,x,y,walk,t){
 }
 const blocked=(col,row)=>(col===2&&row===1)||(col===4&&row===2)||(col===5&&row===0);
 const plankX=j=>48+30*j,plankY=r=>84+43*r;
-export function adventure({p,app,layout,ready}){
+export function adventure({p,app,layout,ready,refocus,tryMove}){
   const allowed=(a,i,r)=>r>=0&&r<=2&&!blocked(i,r)&&Math.abs((a[i-1]??1)-r)<=1;
   let path=[];
   for(const r of p.walk){
@@ -135,11 +135,11 @@ export function adventure({p,app,layout,ready}){
   }
   if(!path.length)path=[1,1];
   layout({
-    css:'adventure',title:'Paint a path',intro:'Tap the glowing planks to skirt the crates. Each door hides a different cat.',
+    css:'adventure',title:'Bring a lifeguard',intro:'Paint a path to a cat. It saves you once, plus once for each heart along the way.',
     stage:`<div class="dock">
       <canvas id="pier" width="298" height="205" role="img" aria-label="A dock with three doors and a path between crates."></canvas>
     </div>`,
-    controls:`<div class="maskKey"><i></i><span>Walkable area</span><b></b></div>
+    controls:`<div class="maskKey"><i></i><span>Path</span><b></b></div>
     <div class="row walkOptions">${['High','Middle','Low'].map((label,i)=>btn('lane'+i,label,'chip')).join('')}
       ${ico('undo','undo','Step back','chip')}</div>`,
     done:'Bring cat'
@@ -152,8 +152,10 @@ export function adventure({p,app,layout,ready}){
     find('.maskKey b').textContent=path.length+' / 7';
     for(let i=0;i<3;i++)find('[data-act=lane'+i+']').disabled=complete||!allowed(path,path.length,i);
     find('[data-act=undo]').disabled=!path.length;
-    ready(complete,complete?cats[p.cat]+' joins you!':'Choose the next plank');
-    if(complete&&!first)app.fx('catch');
+    const extra=treats.filter(([i,j])=>path[i]===j).length;
+    if(complete)refocus();
+    ready(complete,complete?cats[p.cat]+' · '+saves(p)+(saves(p)===1?' save':' saves'):extra?'+'+extra+' extra '+(extra===1?'save':'saves'):'Pick a lit plank');
+    if(complete&&!first){app.fx('catch');tryMove('pass')}
     first=false;
   }
   update();
@@ -192,6 +194,14 @@ export function adventure({p,app,layout,ready}){
         star(c,x,y+sin(t*4+j)*2,'#fff2a5',2);
       }else{
         for(let q=0;q<3;q++)box(c,'#ffc47742',x-2+q*3,y);
+      }
+    }
+    for(const [i,j] of treats){
+      const x=plankX(i),y=plankY(j)-9;
+      if(path[i]===j){
+        heart(c,x-4,y-11);
+      }else{
+        glow(c,x,y,15,'#ff6845d0');heart(c,x-8,y+3*sin(t*3),2);
       }
     }
     for(let j=0;j<3;j++)door(c,j,j===p.cat&&pos>=6,t,plankY(j));
@@ -346,39 +356,34 @@ function demo(c,p,t,age,bg){
   robot(c,x,y,t,active);
   if(!active)star(c,x-1,y-45+sin(t*4),'#ffed93',1);
 }
-export function inform({p,app,layout,ready}){
+export function inform({p,app,layout,ready,refocus}){
   let cast=null,elapsed=0;
   layout({
-    css:'inform',title:'Invent a verb',intro:'Teach the robot a verb. You’ll use it at sea.',
-    stage:`<div class="garden"><div class="speech" aria-live="polite"></div><canvas width="290" height="175" aria-hidden="true"></canvas></div>`,
+    css:'inform',title:'Invent a verb',intro:'Name your power. Pick its rule, then press your new button at sea.',
+    stage:`<div class="garden"><canvas width="290" height="175" aria-hidden="true"></canvas></div>`,
     controls:`<label class="field">To <input id="verb" value="${esc(p.word)}" maxlength="14" placeholder="A new verb" autocomplete="off" dir="auto"> is to</label>
-      <div class="rules">${spells.map((s,i)=>btn('spell'+i,s.toLowerCase(),'chip')).join('')}</div>
-      <div class="row">${btn('test',icon('play')+'Try verb','cream small')}</div>`,
+      <div class="rules">${spells.map((s,i)=>btn('spell'+i,s.toLowerCase(),'chip')).join('')}</div>`,
     done:'Teach it'
   });
   const field=find('#verb'),c=canvasFor('.garden canvas'),bg=garden();
-  const utterance=find('.speech');
   function update(){
     cast=null;p.word=field.value.trim();
     all('.rules button').forEach((b,i)=>b.setAttribute('aria-pressed',p.effect===i));
-    utterance.textContent=p.word?'I don’t know the verb “'+p.word.toLowerCase()+'”.':'What can I do?';
-    find('[data-act=test]').disabled=!p.word;
-    ready(false,p.word?'Try your rule first':'Give the verb a name');
+    ready(false,p.word?'Press “'+p.word+'”':'Give the verb a name');
   }
   update();field.oninput=update;
   return {act(key){
     if(key.startsWith('spell')){
       const j=Number(key.slice(-1));
       if(verbs.includes(field.value))field.value=verbs[j];
-      p.effect=j;update();
+      p.effect=j;refocus();update();
     }
     if(key==='test'&&p.word){
-      cast=elapsed;app.fx('spell');
-      utterance.textContent=['A monster just became mail.','The tentacles let me pass.','The letters come to me!'][p.effect];
+      cast=elapsed;
       ready(true,'“'+p.word+'” works!');
     }
   },tick(now,dt,t){
     elapsed=now;
-    demo(c,p,t,cast===null?null:app.quiet?1:elapsed-cast,bg);
+    if(c.canvas.clientWidth)demo(c,p,t,cast===null?null:app.quiet?1:elapsed-cast,bg);
   }};
 }

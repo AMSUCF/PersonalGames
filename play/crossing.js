@@ -1,12 +1,15 @@
-// Time and height in the jump editor are the coordinates of the running
-// game. A second occupies more pixels on a large monitor than on a phone.
-import {spared} from './project.js';
+// The workshop and the full game share one clock, jump curve and contact test.
+import {legacyCourse,saves,spared,clamp} from './project.js';
 export const airtime=1.48;
-export const castTime=2.58;
 export const recharge=5.7;
-export const mailTime=0.28;
+export const mailTime=.28;
 export const envelopeY=60;
-export const totalMail=6;
+// Apply a carried spell after the next takeoff prompt, while its target
+// is beside the bow. A long seal mustn't consume a step before it is seen.
+const reach=.42;
+export const castTime=p=>spared(p,0)?1.1+.12*p.repeat:2.58;
+export const pace=p=>p.course.length===15?1:[.82,1,1.23][p.shore]||1;
+export const speed=p=>145*pace(p);
 
 export function height(arc,apex,age){
   const u=age/airtime,peak=apex/100;
@@ -15,49 +18,61 @@ export function height(arc,apex,age){
   return arc*(1-d*d);
 }
 // Half-width of the combined collision area in seconds, then its height.
-export const bounds=hull=>hull?{time:.275,rise:22}:{time:.45,rise:32};
-export function contact(seconds,y,hull){
-  const area=bounds(hull);
+export function bounds(hull,big=false){
+  if(big)return hull?{time:.32,rise:56}:{time:.45,rise:58};
+  return hull?{time:.275,rise:22}:{time:.45,rise:32};
+}
+export function contact(seconds,y,hull,big=false){
+  const area=bounds(hull,big);
   return Math.abs(seconds)<area.time&&y<area.rise;
 }
-// The high part of an asymmetric tween is not centred on its apex.
-// Offer a step halfway between the up- and down-crossings of the box.
-export function takeoff({arc,apex,hull}){
-  const span=Math.sqrt(1-bounds(hull).rise/arc);
+// A jump needn't be symmetric. Centre the safe part over each obstacle.
+export function takeoff({arc,apex,hull},big=false){
+  const span=Math.sqrt(Math.max(0,1-bounds(hull,big).rise/arc));
   return airtime*((1-span)*apex/100+span/2);
 }
 export const collect=(seconds,y)=>Math.abs(seconds)<mailTime&&y>=envelopeY-26;
-// A regression test the little agent can actually run. The same test and
-// contact function are used in the slow-motion view and on every simulation tick.
 export function probe(hull){
   const checks=[[.43,0,false],[0,28,false],[0,0,true]];
   return checks.map(([x,y,expected])=>({x,y,expected,hit:contact(x,y,hull)}));
 }
 
-// Instances are far enough apart to play any legal Flash tween, including
-// the shallowest one. Distance along the course is a clock we can stop.
-const events=[
-  [2.9,1],[5.35,0],[7.6,1],[9.98,0],
-  [12.13,0],[14.55,1],[17.04,0],[19.16,1],
-  [21.4,0],[23.48,0],[25.65,1],[28.1,0],
-  [30.25,0],[32.47,1],[34.73,0]
-];
+// Original links keep their old timing. New ports set the current and
+// spacing in seconds. Even the fastest leaves time to land before takeoff.
+const oldTimes=[2.9,5.35,7.6,9.98,12.13,14.55,17.04,19.16,21.4,23.48,25.65,28.1,30.25,32.47,34.73];
+export function waves(p){
+  const course=p.course||legacyCourse;
+  return Array.from(course,(kind,id)=>({
+    at:course.length===15?oldTimes[id]:2.9+id*2.36/pace(p),
+    kind,id,mail:kind==='m',big:kind==='b',heart:kind==='h'
+  }));
+}
 export class Crossing{
-  constructor(project,{trial=false,step=false,emit=()=>{}}={}){
+  constructor(project,{trial=false,step=false,emit=()=>{},wave}={}){
     this.p=project;
     this.trial=trial;
     this.step=step;
-    this.lead=takeoff(project);
     this.emit=emit;
-    this.duration=trial?11.35:37.6;
-    this.events=events.filter(([t])=>t<this.duration).map(([at,mail],i)=>({at,mail,id:i}));
+    this.events=waves(project);
+    if(trial)this.events=this.events.slice(0,4);
+    this.duration=trial?11.35:this.events.at(-1).at+2.87;
     this.max=this.events.filter(e=>e.mail).length;
     this.time=0;this.air=-10;this.height=0;this.cool=0;this.spell=0;
-    this.waiting=false;this.life=3;this.saved=false;this.flash=0;
-    this.caught=0;this.unread=0;this.hits=0;this.changed=0;
+    this.waiting=false;this.life=3;this.rescues=saves(project);this.flash=0;
+    this.caught=0;this.unread=0;this.hits=0;this.uses=0;
     this.done=false;this.win=false;this.firstMiss=null;
+    // A rehearsal starts on the exact step offered in the full game.
+    // Give a repair pickup a damaged hull to work on.
+    if(wave!==undefined){
+      const e=this.events[wave];
+      this.events=[e];
+      this.time=e.at-this.lead;
+      this.waiting=e.offered=true;
+      if(e.heart)this.life=2;
+    }
   }
   get next(){return this.events.find(e=>!e.out)}
+  get lead(){return takeoff(this.p,this.next?.big)}
   get airborne(){return this.air>=0&&this.air<airtime}
   action(action){
     if(this.done)return false;
@@ -66,24 +81,24 @@ export class Crossing{
       this.air=0;
     }else if(action==='spell'){
       if(this.cool>0)return false;
-      this.cool=recharge;this.spell=castTime;
+      this.cool=recharge;this.spell=castTime(this.p);
     }else if(action!=='pass'||!this.waiting)return false;
     this.waiting=false;this.emit(action);return true;
   }
   tick(dt){
-    // Use small steps for fast fingers, slower machines and the test runner.
     while(dt>0&&!this.done&&!this.waiting){
       const step=Math.min(dt,1/100);
       this.advance(step);dt-=step;
     }
   }
   advance(dt){
-    this.time+=dt;
     const e=this.next;
-    if(this.step&&e&&!e.offered&&e.at-this.time<this.lead){
+    if(this.step&&e&&!e.offered&&e.at-this.time<=this.lead+dt){
+      dt=Math.max(0,e.at-this.lead-this.time);
       e.offered=this.waiting=true;
       this.emit('offer',e);
     }
+    this.time+=dt;
     this.cool=Math.max(0,this.cool-dt);this.spell=Math.max(0,this.spell-dt);
     this.flash=Math.max(0,this.flash-dt);
     if(this.airborne){
@@ -93,23 +108,34 @@ export class Crossing{
     }
     if(e){
       const dx=e.at-this.time;
-      if(e.mail){
-        if(collect(dx,this.height)||(this.spell&&this.p.effect===2&&dx<1.25)){
+      if(e.heart){
+        if(collect(dx,this.height)){
+          e.out=this.life===3?'full':'repair';
+          this.life=clamp(this.life+1,0,3);
+          this.emit(e.out,e);
+        }else if(dx< -mailTime){
+          e.out='drift';this.emit('drift',e);
+        }
+      }else if(e.mail){
+        if(collect(dx,this.height)||(this.spell&&this.p.effect===2&&dx<reach)){
+          if(this.spell&&this.p.effect===2)this.uses++;
           this.caught++;e.out='caught';this.emit('catch',e);
         }else if(dx< -mailTime){
           this.unread++;e.out='unread';this.emit('skip',e);
         }
-      }else if(this.spell&&this.p.effect===0&&dx<1.15){
-        this.changed++;e.out='star';this.emit('star',e);
-      }else if(contact(dx,this.height,this.p.hull)){
+      }else if(this.spell&&this.p.effect===0&&dx<reach){
+        this.uses++;e.out='star';this.emit('star',e);
+      }else if(contact(dx,this.height,this.p.hull,e.big)){
         if(this.spell&&this.p.effect===1){
-          e.out='peace';this.emit('peace',e);
+          this.uses++;e.out='peace';this.emit('peace',e);
         }else{
-          this.firstMiss??={x:dx,y:this.height,at:e.at};
-          this.hits++;this.life--;this.flash=.75;e.out='hit';
-          if(!this.life&&spared(this.p,3)&&!this.saved){
-            this.life=1;this.saved=true;this.emit('rescue',e);
-          }else this.emit('hit',e);
+          this.hits++;
+          if(this.rescues){
+            this.rescues--;e.out='rescue';this.emit('rescue',e);
+          }else{
+            this.firstMiss??={x:dx,y:this.height,at:e.at};
+            this.life--;this.flash=.75;e.out='hit';this.emit('hit',e);
+          }
         }
       }else if(dx<-.5){
         e.out='passed';this.emit('safe',e);
@@ -121,4 +147,19 @@ export class Crossing{
       this.emit('end');
     }
   }
+}
+
+// Use a real run to check for unwinnable combinations of giants, lives and
+// jump height before an author signs a gift. No separate difficulty model.
+export function canCross(p){
+  const run=new Crossing(p,{step:true});
+  while(!run.done){
+    run.tick(40);
+    if(run.done)break;
+    const e=run.next;
+    if(e.big&&!run.cool&&p.effect!==2)run.action('spell');
+    else if(e.mail&&p.goal===1)run.action('pass');
+    else run.action('jump');
+  }
+  return run.win;
 }

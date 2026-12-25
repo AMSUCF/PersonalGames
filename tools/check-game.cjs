@@ -69,9 +69,14 @@ async function offers(p,n,policy){
   for(let j=0;j<n;j++){
     await turn.waitFor({state:'visible'});
     const isMail=(await turn.innerText()).includes('Envelope');
-    if(j===1){
+    if(n===9){
+      const expected=['Giant','Envelope','Monster','Giant','Envelope','Monster','Heart','Envelope','Monster'];
+      assert((await turn.innerText()).startsWith(expected[j]));
+      assert.equal(await p.locator('.waveTrack').getAttribute('data-wave'),String(j));
+    }
+    if(j===(n===9?0:1)){
       await p.locator('.subject').waitFor({state:'visible'});
-      assert.equal(await p.locator('.subject').innerText(),'Action required');
+      assert.equal(await p.locator('.subject').innerText(),n===9?'One more <draft>?':'Action required');
       await screen(p,'monster-'+n);
     }
     const key=policy(isMail,j);
@@ -87,10 +92,37 @@ async function make(browser){
   const use=k=>click(p,k);
   await screen(p,'title');
   await use('begin');
+  await screen(p,'design');
+  const feedback=key=>p.locator('.feedback[data-result="'+key+'"]').waitFor({state:'visible'});
+  const kinds=()=>p.locator('.waveTrack .tile').evaluateAll(tiles=>tiles.map(t=>t.dataset.kind).join(''));
+  await use('leap');await feedback('safe');
+  assert.equal(await action(p,'wave0').getAttribute('data-outcome'),'passed');
+  await use('placeb');await use('name');
+  await p.locator('#subjectLine').fill('One more <draft>?');await use('setLine');
+  assert.equal(await p.locator('.bubble span').innerText(),'One more <draft>?');
+  await use('leap');await feedback('hit');
+  assert.equal(await p.locator('.test-life .spent').count(),1);
+  await screen(p,'giant');
+  await use('wave1');await use('placeh');await use('leap');await feedback('repair');
+  await use('goal1');assert(await action(p,'workshop').isDisabled());
+  await use('undoWave');assert(await action(p,'workshop').isEnabled());
+  assert.equal(await kinds(),'bmsbmshms');
+  await use('sequence');
+  await use('idle');await feedback('hit');
+  await p.locator('.waveTrack[data-wave="1"]').waitFor();
+  await use('idle');await feedback('skip');
+  assert.equal(await action(p,'wave0').getAttribute('data-outcome'),'hit');
+  assert.equal(await action(p,'wave1').getAttribute('data-outcome'),'unread');
+  await use('sequence');
+  assert.equal(await p.locator('.waveTrack .badge').count(),0);
+  await use('wave0');
+  await p.reload();await use('begin');
+  await use('workshop');
+  assert.equal(await p.locator('.bubble span').innerText(),'One more <draft>?');
   await screen(p,'logo');
   assert(await action(p,'done').isDisabled());
   await use('turn-');await use('turn-');await use('turn-');await use('turn-');
-  await use('run');await use('done');
+  await use('run');await feedback('peace');await use('done');
   await p.locator('#addressee').fill('Lee & <Sky>');
   await use('card1');await use('map');await use('card2');
   await screen(p,'linked');await use('done');
@@ -99,10 +131,11 @@ async function make(browser){
   await use('begin');await use('menu');
   assert.match(await p.locator('#panel .watch').getAttribute('href'),/#t=84$/);
   await use('dismiss');
+  await use('low');await feedback('hit');await use('spring');await feedback('safe');
   const frame=await p.locator('#tween').boundingBox();
   await p.mouse.move(frame.x+frame.width*.5,frame.y+frame.height*.62);
   await p.mouse.down();
-  await p.mouse.move(frame.x+frame.width*.59,frame.y+frame.height*.33,{steps:4});
+  await p.mouse.move(frame.x+frame.width*.65,frame.y+frame.height*.32,{steps:4});
   await p.mouse.up();
   assert(await action(p,'done').isEnabled());
   await screen(p,'jump');
@@ -110,9 +143,11 @@ async function make(browser){
   assert(await action(p,'lane1').isDisabled());
   await use('lane0');await use('undo');
   for(const lane of [2,1,1,2,2])await use('lane'+lane);
-  assert.match(await p.locator('.status').innerText(),/Button joins/);
+  assert.match(await p.locator('.status').innerText(),/Button · 2 saves/);
+  await feedback('rescue');
   await screen(p,'dock');await use('done');
-  await p.locator('#verb').fill('Glimmer');await use('spell0');await use('test');
+  await p.locator('#verb').fill('Glimmer');await use('spell2');await use('cast');await feedback('catch');
+  await use('spell0');await use('cast');await feedback('star');
   await screen(p,'robot');await use('done');
   await use('write');
   await p.locator('#question').fill('Can we talk later?');
@@ -131,8 +166,18 @@ async function make(browser){
   await p.locator('#paint').click({position:{x:6,y:6}});
   await use('color2');await use('board');await screen(p,'bits');
   await use('done');
-  await screen(p,'agent');await use('invoke');await screen(p,'inbox');
-  await use('try');await use('step');await use('sail');
+  await screen(p,'author');
+  assert.equal(await kinds(),'bmsbmshms');
+  await use('play');
+  assert.match(await p.locator('.brief').innerText(),/Lee & <Sky>/);
+  await use('step');await use('sail');
+  await offers(p,9,mail=>mail?'pass':'jump');
+  await p.locator('.post').waitFor();
+  await use('choice1');
+  assert.equal(await p.locator('.post p').innerText(),'Tomorrow </script> <b>🧡</b>');
+  await use('edit');
+  await use('agent');await screen(p,'agent');await use('invoke');await screen(p,'inbox');
+  await use('try');await use('sail');
   await offers(p,4,(mail,i)=>i===1?'pass':mail?'jump':'spell');
   await p.locator('.debugger').waitFor();
   assert.match(await p.locator('.debugger .briefing').innerText(),/caught 2 of 2 letters and took 1 hit/);
@@ -141,7 +186,15 @@ async function make(browser){
   await screen(p,'debug');await use('case1');await use('fit');
   assert.match(await p.locator('.testScore').innerText(),/3 \/ 3/);
   await use('case2');assert.equal(await p.locator('.readout strong').innerText(),'Hit');
-  await use('rules');await use('all');await use('spare1');await use('spare5');await use('goal1');
+  await use('rules');
+  assert.equal(await kinds(),'bmsbmshms');
+  assert.equal(await action(p,'goal1').getAttribute('aria-pressed'),'true');
+  await use('template');assert.equal(await kinds(),'msmssmsms');
+  await use('leap');await feedback('catch');
+  await screen(p,'template');
+  await use('all');assert.equal(await kinds(),'bmsbmshms');
+  await use('leap');await feedback('safe');
+  await use('spare1');await use('spare5');await use('sea');await use('goal1');
   await screen(p,'choices');await use('build');
   await use('give');
   const without=decode(new URL(await p.locator('#giftURL').inputValue()).hash.slice(6));
@@ -160,6 +213,8 @@ async function make(browser){
   assert.deepEqual({turn,repeat,shore,cat,to,word,palette,goal,hull,kept},
     {turn:10,repeat:36,shore:2,cat:2,to:'Lee & <Sky>',word:'Glimmer',palette:2,goal:1,hull:true,kept:127});
   assert(arc>78&&apex>54&&pixels.startsWith('80'));
+  assert.equal(project.course,'bmsbmshms');assert(project.ownSea);
+  assert.deepEqual(project.messages,['One more <draft>?']);
   const full=await download(p,'full');
   assert(full.includes('"play/maker.js"')&&!full.includes('Tomorrow </script>'));
   await use('sealed');
@@ -169,13 +224,13 @@ async function make(browser){
   assert(full.includes('<tw-storydata')&&full.match(/<tw-passagedata /g)?.length===3);
   assert(!flat.includes('<tw-storydata')&&!flat.includes('"play/maker.js"')&&flat.length<full.length);
   await use('dismiss');
-  await use('tool-4');await p.locator('#verb').fill('Sunrise');await use('test');await use('done');
+  await use('tool-4');await p.locator('#verb').fill('Sunrise');await use('cast');await use('done');
   await use('play');
   assert.match(await p.locator('.skills').innerText(),/Sunrise/);
   await use('exit');await use('undo');await use('play');
   assert.match(await p.locator('.skills').innerText(),/Glimmer/);
   await p.close();
-  console.log('Seven workshops, agent draft, four-move test, hitbox repair, recovery, selective gift, undo and HTML export passed.');
+  console.log('Wave editing, jump rehearsal, all seven tools, original crossing, agent trial, hitbox repair, comparison, selective export and undo passed.');
   return {hash:link.hash,sealed};
 }
 
@@ -226,9 +281,10 @@ async function deliver(browser,{hash,sealed}){
   await action(p,'step').tap();await action(p,'sail').tap();
   await action(p,'pause').tap();assert(await p.locator('dialog').isVisible());
   await use('continue');
-  await offers(p,15,(mail,i)=>mail?'pass':i===1?'spell':'jump');
+  await offers(p,9,(mail,i)=>mail?'pass':i===0?'spell':'jump');
   await p.locator('.post').waitFor();
   await screen(p,'delivered');
+  assert.match(await p.locator('.postResult').innerText(),/3 left unread/);
   assert.equal(await p.locator('.post h1').innerText(),'For Lee & <Sky>,');
   await action(p,'choice0').tap();
   assert.equal(await p.locator('.post p').innerText(),'Coffee by the window.');
@@ -243,7 +299,13 @@ async function deliver(browser,{hash,sealed}){
   const ifid=/ifid="[0-9A-F-]{36}"/;
   assert.notEqual(remix.match(ifid)[0],previous.match(ifid)[0]);
   assert.equal(remix.replace(ifid,''),previous.replace(ifid,''),'Only the new Twine story ID should change on a second export');
-  await click(full,'dismiss');await click(full,'tool-5');
+  await click(full,'dismiss');await click(full,'sea');await click(full,'wave0');await click(full,'placeh');
+  await click(full,'commit');await click(full,'give');
+  const {decode}=await import('../play/project.js');
+  const revised=decode(new URL(await full.locator('#giftURL').inputValue()).hash.slice(6));
+  assert.equal(revised.project.course,'hmsbmshms');
+  assert.deepEqual(revised.project.messages,[]);
+  await click(full,'dismiss');await click(full,'undo');await click(full,'tool-5');
   assert.equal(await full.locator('#prompt').innerText(),'Can we talk later?');
   await full.close();
   const webLetter=await open(browser,{hash});
@@ -262,7 +324,8 @@ async function deliver(browser,{hash,sealed}){
 async function phone(browser){
   const p=await open(browser,{file:studio,mobile:true});
   const tap=k=>action(p,k).tap();
-  await screen(p,'phone-title',320,568);await tap('begin');await tap('run');
+  await screen(p,'phone-title',320,568);await tap('begin');await tap('placeb');await tap('leap');
+  await screen(p,'phone-level',390,844);await tap('workshop');await tap('run');
   await screen(p,'phone-logo',375,667);await tap('done');
   await screen(p,'phone-card');await tap('card1');await tap('done');
   await p.locator('#tween').tap({position:{x:120,y:60}});
@@ -272,21 +335,27 @@ async function phone(browser){
     const row=[1,1,0,0,1,1,0][i];
     await p.touchscreen.tap(r.x+r.width*(48+i*30)/298,r.y+r.height*(84+row*43)/205);
   }
-  await screen(p,'phone-dock');await tap('done');await tap('spell1');await tap('test');
+  await screen(p,'phone-dock');await tap('done');await tap('spell1');await tap('cast');
   await screen(p,'phone-inform',390,844);await tap('done');await tap('link0');
   await screen(p,'phone-twine');await tap('done');await p.locator('#paint').tap();
   await tap('color1');await tap('board');await screen(p,'phone-bitsy');
-  await tap('done');await screen(p,'phone-agent');await tap('invoke');await tap('inspect');
+  await tap('done');await screen(p,'phone-made');
+  await tap('finish');await tap('give');
+  const {decode}=await import('../play/project.js');
+  const kept=decode(new URL(await p.locator('#giftURL').inputValue()).hash.slice(6));
+  assert.equal(kept.project.course,'bmsbmshms');assert.equal(kept.project.kept,127);
+  await tap('dismiss');await tap('undo');
+  await tap('agent');await screen(p,'phone-agent');await tap('invoke');await tap('inspect');
   await tap('fit');await tap('rules');await tap('all');await tap('goal0');
   await screen(p,'phone-rules');await tap('build');await screen(p,'phone-done');
   await tap('give');await screen(p,'phone-gift');await p.close();
-  console.log('Touch-only making and building at 320, 375 and 390 pixels passed.');
+  console.log('Touch-only making, gifting the original, restoring and rebuilding at 320, 375 and 390 pixels passed.');
 }
 async function realtime(browser){
   const p=await open(browser,{quiet:false});
   await click(p,'sample');await click(p,'sail');
   const cue=on=>p.waitForFunction(expected=>!!document.querySelector('.helm .ready')===expected,on);
-  for(let j=0;j<15;j++){
+  for(let j=0;j<9;j++){
     await cue(true);
     await p.waitForTimeout(120);
     await p.keyboard.press('Space');
@@ -295,7 +364,8 @@ async function realtime(browser){
   await p.locator('.post').waitFor();
   assert.match(await p.locator('.post h1').innerText(),/Pip/);
   await click(p,'choice1');await click(p,'again');await click(p,'sail');
-  await p.locator('#view.lost').waitFor({timeout:35000});
+  await p.locator('#view.lost').waitFor({timeout:45000});
+  assert.equal(await p.locator('.waveTrack [data-outcome="hit"]').count(),3);
   await screen(p,'retry');await click(p,'paced');
   await p.locator('.turnPrompt').waitFor({state:'visible'});
   await p.keyboard.press('Escape');await click(p,'exit');
