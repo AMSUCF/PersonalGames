@@ -6,7 +6,38 @@ Anastasia Salter · University of Central Florida
 
 An **eight-minute** Three.js film for MLA 2027. A pixel heart passes through Logo, HyperCard, Flash, Adventure Game Studio, Inform 7, Twine and Bitsy. The talk asks how a game can carry a creative voice of one and what happens when a coding agent becomes the tool a writer works in.
 
-[Watch the film](https://anastasiasalter.net/PersonalGames/) · [Read on your phone](https://anastasiasalter.net/PersonalGames/notes.html) · [Citations](https://anastasiasalter.net/PersonalGames/#citations)
+[Watch the film](https://anastasiasalter.net/PersonalGames/) · [Play Reply Tomorrow](https://anastasiasalter.net/PersonalGames/play.html) · [Read on your phone](https://anastasiasalter.net/PersonalGames/notes.html) · [Citations](https://anastasiasalter.net/PersonalGames/#citations)
+
+## Play Reply Tomorrow
+
+[Open the playable essay](https://anastasiasalter.net/PersonalGames/play.html) or choose **Play game** above the film. The film pauses and keeps its place. Press **G** in the film to put the [game QR code](images/play-qr.svg) on the projector. This is separate from the speaker's **Phone notes** code.
+
+**Make & play** starts with a letter for someone you miss. Each little workshop changes the game you will play. **Play sample** goes directly to the crossing. Each completed workshop saves in this browser when local storage is available. Choose a tool in the top row to revise it. The menu links to its moment in the film.
+
+| Tool | What you make |
+|---|---|
+| Logo | A flower of rotated squares becomes your seal. |
+| HyperCard | A button links your addressee to a destination. |
+| Flash | Drag the gold keyframe to shape the boat’s jump. |
+| Adventure Game Studio | Paint a path to one of three cats. Your passenger can save your last life. |
+| Inform 7 | Teach a robot a verb and try it at sea. |
+| Twine | Write the question, links and two endings of your letter. |
+| Bitsy | Paint an 8 × 8 character, walk it through a 16 × 16 room, and fly it on the boat. |
+| Agentic coding | Test a draft of *Inbox Zero*, inspect a collision, then decide which of your seven contributions to recover and what counts as winning. |
+
+The agent is a local simulation. The scenes interpret the tools through a shared project and original pixel art. The collision test uses the same rule that costs a life at sea. If you took a hit in the draft, **Your hit** replays the positions from that moment. To return to the last act, choose **Replay the agent sequence** in the finished game’s menu.
+
+**At sea**, tap the water or press **Space** to jump. Press **X** or choose your verb to use it. **P** or **Escape** pauses. **Step mode** waits at every encounter. Jump for mail, jump over monsters, or press **↓** to let something pass. Letting three letters go can be a victory. In the workshops, use Tab and Enter to operate the controls. The arrow keys move the Flash keyframe and the character in Bitsy. In the drawing grid, use the arrows and Space to paint.
+
+### Give someone a game
+
+**Give game** creates a snapshot. **Copy link** puts the included text in the URL fragment. **Save HTML** makes a single file that plays offline in a modern browser. Anyone with the link or file can read its text. Your unused drafts stay on your device. Future edits need a fresh link or file.
+
+- **Game + tools** includes a **Remix** button and the workshops. The saved HTML also opens in Twine 2 via **Library → Import**. Twine reads the letter as three linked Harlowe passages. The browser version holds the full crossing and editor. Publishing a new file from Twine gives you the letter on its own.
+- **Game only** keeps the crossing and two endings. Its HTML omits the workshops and Twine map. This choice controls which editing interface you give someone. The file and URL remain readable.
+
+The game runs as a static website with no build step, external libraries or model calls. `play/project.js` holds the saved state and the fields each tool contributes. `play/crossing.js` handles movement, collisions, verbs and win conditions. `play/map.js` writes the Twine story, and `play/pack.js` assembles self-contained games from the same modules used on the web.
+
 
 ## Present from a phone
 
@@ -38,6 +69,7 @@ For predictable frame pacing on a projection computer, press **V** and choose th
 | C | Chapters |
 | N | Show or hide notes |
 | F | Fullscreen |
+| G | Show the audience QR code for Reply Tomorrow |
 | M | Mute or restore the score |
 | V | Load the local MP4 |
 
@@ -54,15 +86,21 @@ For predictable frame pacing on a projection computer, press **V** and choose th
 
 ## Export and check
 
-Run the following commands from the repository root. The one-file HTML needs Python 3. Notes, testing and video export use Node, Playwright and Chromium. The video tools also require FFmpeg and FFprobe. Set `CHROMIUM` if your executable differs from `/usr/bin/chromium`. For a different HTTP server, set `URL` to the server root including the trailing slash.
+Run the following commands from the repository root. The film bundle needs Python 3. The game bundle needs Node 22.12 or newer. Notes, browser testing and video export use Node, Playwright and Chromium. The video tools also require FFmpeg and FFprobe. Set `CHROMIUM` if your executable differs from `/usr/bin/chromium`. For a different HTTP server, set `URL` to the server root including the trailing slash.
 
 ```sh
-python3 tools/offline.py Personal-Games-Cinematic.html Phone-Notes.html
+node tools/game.cjs Reply-Tomorrow.html Reply-Tomorrow-Sample.html
+python3 tools/offline.py Personal-Games-Cinematic.html Phone-Notes.html Reply-Tomorrow.html
+node tools/check-crossing.mjs
 node tools/notes.cjs Speaker-Notes.pdf
 node tools/check-reader.cjs Phone-Notes.html
 ```
 
-With the HTTP server running, export the animation at 1920 × 1080 and 24 fps. The default render contains 11,520 frames. The assembly step adds chapters and the original `film/score.m4a` once. It also accepts multiple adjacent silent reels in chronological order.
+The third argument to `tools/offline.py` embeds the game in the screening file. Omit it for a link to the published version. The optional sample from `tools/game.cjs` is a ready-to-play example that can also be imported into Twine.
+
+With the HTTP server running, use `node tools/check-game.cjs Reply-Tomorrow.html` to test making a game, playing the agent’s draft, undoing an edit, giving both editions, playing both endings, touch controls, and real-time and step play. To also test importing the result in Twine, set `TWINE_WEB` to the unpacked `web` directory of the [Twine 2.12.1 web release](https://github.com/klembot/twinejs/releases/tag/2.12.1). This uses a fresh browser context with local files only.
+
+To export the animation at 1920 × 1080 and 24 fps. The default render contains 11,520 frames. The assembly step adds chapters and the original `film/score.m4a` once. It also accepts multiple adjacent silent reels in chronological order.
 
 ```sh
 SILENT=1 node tools/render.cjs 0 480 picture.mp4

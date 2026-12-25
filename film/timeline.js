@@ -1,5 +1,6 @@
 export const duration=480;
 export const publicNotesURL='https://anastasiasalter.net/PersonalGames/notes.html';
+export const publicGameURL=new URL('play.html',publicNotesURL).href;
 export const chapters=[
   [0,'Opening','home','home'],
   [24,'Logo','early','logo',1967],

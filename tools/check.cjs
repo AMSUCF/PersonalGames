@@ -10,7 +10,7 @@ const shots=process.env.SHOTS;
 if(shots)fs.mkdirSync(shots,{recursive:true});
 const url='http://localhost/screen';
 async function check(){
-  const {duration,chapters,chapterAt,clock,publicNotesURL}=await import('../film/timeline.js');
+  const {duration,chapters,chapterAt,clock,publicNotesURL,publicGameURL}=await import('../film/timeline.js');
   const {notes}=await import('../film/notes.js');
   const {sources}=await import('../film/sources.js');
   const browser=await chromium.launch({
@@ -49,6 +49,26 @@ async function check(){
     await p.goto(url);
     await p.waitForFunction(()=>window.film&&window.passes>4,null,{timeout:60000});
     await shot('opening');
+    await p.keyboard.press('g');
+    await p.locator('#audienceCode img').evaluate(img=>img.decode());
+    assert.equal(await p.locator('#audienceCode a').getAttribute('href'),publicGameURL);
+    await shot('game-qr');
+    await p.keyboard.press('Escape');
+    if(await p.evaluate(()=>!!filmAssets['play.html'])){
+      const newTab=context.waitForEvent('page');
+      await p.locator('#gameLink').click();
+      const game=await newTab;
+      await game.locator('[data-act=begin]').waitFor({state:'visible'});
+      await game.locator('[data-act=sample]').click();
+      await game.locator('[data-act=sail]').waitFor({state:'visible'});
+      await game.close();await p.bringToFront();
+    }else{
+      assert.equal(await p.locator('#gameLink').getAttribute('href'),publicGameURL);
+    }
+    await p.evaluate(()=>{location.hash='t=186'});
+    await p.waitForFunction(()=>film.time===186);
+    assert.equal(await p.locator('#now').innerText(),'Twine');
+    await draw(0);
     assert.equal(await p.locator('#notes section button').count(),notes.length);
     assert.equal(await p.locator('#notes section h2').count(),chapters.length);
     await p.evaluate(()=>{location.hash='citations'});

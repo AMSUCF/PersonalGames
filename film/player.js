@@ -1,4 +1,4 @@
-import {duration,chapters,chapterAt,clock,publicNotesURL} from './timeline.js';
+import {duration,chapters,chapterAt,clock,publicNotesURL,publicGameURL} from './timeline.js';
 import {notes} from './notes.js';
 import {showSources,showCode} from './resources.js';
 import {prepare,studio} from './studio.js';
@@ -72,6 +72,24 @@ function buildNotes(panel,detached=false){
 function citations(doc){
   if(playing)pause();
   showSources(doc,seek);
+}
+function audience(){
+  if(playing)pause();
+  if(!$('audienceCode'))showCode(document,true);
+}
+function connectGame(){
+  const link=$('gameLink');
+  link.addEventListener('click',()=>{if(playing)pause()});
+  $('gameCode').onclick=audience;
+  if(window.filmAssets){
+    // Optional companion bundled with the screening file. A blob opens in
+    // its own tab, so the paused film and live notes keep their places.
+    const data=window.filmAssets['play.html'];
+    if(data){
+      const bytes=Uint8Array.from(atob(data.split(',')[1]),c=>c.charCodeAt(0));
+      link.href=URL.createObjectURL(new Blob([bytes],{type:'text/html;charset=utf-8'}));
+    }else link.href=publicGameURL;
+  }
 }
 function setLabel(el,label){
   if(el.textContent!==label)el.textContent=label;
@@ -236,7 +254,7 @@ function keys(e){
   if(e.target.tagName==='BUTTON'&&e.key==='Enter')return;
   const commands={' ':toggle,k:toggle,ArrowRight:()=>seek(time+5),ArrowLeft:()=>seek(time-5),
     Home:()=>seek(0),End:()=>seek(duration),f:fullscreen,n:()=>showNotes(panel.hidden),
-    m:mute,v:()=>mediaPicker.click(),c:()=>showMenu(menu.hidden),Escape:()=>{showMenu(false);showNotes(false)}};
+    m:mute,g:audience,v:()=>mediaPicker.click(),c:()=>showMenu(menu.hidden),Escape:()=>{showMenu(false);showNotes(false)}};
   const cmd=commands[e.key.length===1?e.key.toLowerCase():e.key];
   if(cmd){e.preventDefault();cmd()}
 }
@@ -309,11 +327,14 @@ function controls(){
   window.addEventListener('pagehide',()=>{if(popup&&!popup.closed)popup.close()});
   $('script').onclick=()=>showNotes(panel.hidden);
   $('sources').onclick=()=>citations(document);
-  const linkedSources=()=>{
+  connectGame();
+  const linkedResource=()=>{
     if(location.hash==='#citations'&&!$('citations'))citations(document);
+    const seconds=location.hash.match(/^#t=(\d{1,3}(?:\.\d+)?)$/);
+    if(seconds)seek(Number(seconds[1]));
   };
-  window.addEventListener('hashchange',linkedSources);
-  linkedSources();
+  window.addEventListener('hashchange',linkedResource);
+  linkedResource();
   $('list').onclick=()=>showMenu(menu.hidden);
   document.addEventListener('pointerdown',e=>{if(!e.target.closest('nav,#list'))showMenu(false)});
   $('prev').onclick=()=>jump(time-chapters[chapter][0]>3?chapter:chapter-1);

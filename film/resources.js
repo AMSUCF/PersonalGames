@@ -1,4 +1,4 @@
-import {clock,publicNotesURL} from './timeline.js';
+import {clock,publicNotesURL,publicGameURL} from './timeline.js';
 import {sources} from './sources.js';
 
 // Create the dialog in whichever window requested it. A QR code opened on
@@ -23,16 +23,18 @@ function link(doc,text,href){
   return a;
 }
 
-export function showCode(doc){
-  const pane=dialogFor(doc,'phoneCode','Phone notes');
+export function showCode(doc,game=false){
+  const pane=game?dialogFor(doc,'audienceCode','Play Reply Tomorrow'):dialogFor(doc,'phoneCode','Phone notes');
+  const address=game?publicGameURL:publicNotesURL;
+  const src=game?'images/play-qr.svg':'images/notes-qr.svg';
   const box=doc.createElement('div');
-  const url=link(doc,publicNotesURL.replace('https://',''),publicNotesURL);
+  const url=link(doc,address.replace('https://',''),address);
   const img=doc.createElement('img');
-  img.src=window.filmAssets?.['images/notes-qr.svg']??new URL('images/notes-qr.svg',document.baseURI);
-  img.alt='Scan to open the speaker notes on your phone';
+  img.src=window.filmAssets?.[src]??new URL(src,document.baseURI);
+  img.alt=game?'Scan to play Reply Tomorrow':'Scan to open the speaker notes on your phone';
   url.prepend(img);
   const hint=doc.createElement('p');
-  hint.textContent='Advance by hand, or start the phone timer when you start the film.';
+  hint.textContent=game?'Make a game for someone or try a sample crossing.':'Advance by hand, or start the phone timer when you start the film.';
   box.append(url,hint);pane.append(box);
   pane.showModal();
 }

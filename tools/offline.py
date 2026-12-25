@@ -1,4 +1,4 @@
-"""Bundle the film and, optionally, a small standalone copy of the phone reader."""
+"""Bundle the film and, optionally, the phone reader and playable essay."""
 import base64
 import json
 import re
@@ -27,13 +27,13 @@ def bundle(source, entry, imports, extra=''):
                         f'</script>\n<script type="module">import "film/{entry}.js";</script>')
 
 
-if len(sys.argv) not in (2, 3):
-    sys.exit('Usage: python3 tools/offline.py film.html [phone-notes.html]')
+if len(sys.argv) not in (2, 3, 4):
+    sys.exit('Usage: python3 tools/offline.py film.html [phone-notes.html [game.html]]')
 
 modules = {'three': data('text/javascript', (root / 'js/vendor/three.module.js').read_bytes())}
 assets = {}
 for pattern, mime in [('images/**/*.png', 'image/png'), ('images/**/*.jpg', 'image/jpeg'),
-                      ('images/notes-qr.svg', 'image/svg+xml'), ('fonts/*.woff2', 'font/woff2'),
+                      ('images/*-qr.svg', 'image/svg+xml'), ('fonts/*.woff2', 'font/woff2'),
                       ('film/score.m4a', 'audio/mp4')]:
     for f in sorted(root.glob(pattern)):
         assets[f.relative_to(root).as_posix()] = data(mime, f.read_bytes())
@@ -43,12 +43,15 @@ for file in sorted((root / 'film').glob('*.js')):
     code = re.sub(r"(from |import\()'\./", r"\1'film/", code)
     modules['film/' + file.name] = data('text/javascript', code.encode('utf8'))
 
+if len(sys.argv) == 4:
+    assets['play.html'] = data('text/html', Path(sys.argv[3]).read_bytes())
+
 licenses = load('js/vendor/three-LICENSE.txt') + '\n' + load('fonts/OFL.txt')
 extra = ('<script type="text/plain" id="licenses">' + licenses + '</script>\n'
          '<script>window.filmAssets=' + json.dumps(assets) + '</script>\n')
 reader = modules.pop('film/reader.js')
 Path(sys.argv[1]).write_text(bundle('index.html', 'player', modules, extra), encoding='utf8')
-if len(sys.argv) == 3:
+if len(sys.argv) >= 3:
     phone = {key: modules[key] for key in ('film/notes.js', 'film/timeline.js')}
     phone['film/reader.js'] = reader
     Path(sys.argv[2]).write_text(bundle('notes.html', 'reader', phone), encoding='utf8')

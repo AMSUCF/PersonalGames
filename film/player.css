@@ -17,8 +17,8 @@ header{top:0;padding-top:calc(var(--pad) + 7px);padding-bottom:38px;display:flex
 .brand{text-shadow:0 1px 6px #150c26;display:flex;align-items:center;gap:13px;font:bold 14px Arial;letter-spacing:2.8px}
 .brand svg{height:27px;width:29px}
 .resources{display:flex;gap:8px}
-.resources button{font-size:14px;font-weight:600;border-radius:22px;background:#201d3a99;padding:10px 17px;border:1px solid #ddd9ff44;backdrop-filter:blur(10px)}
-.resources button:hover{background:#44385e}
+.resources :is(button,#gameLink){font-size:14px;font-weight:600;border-radius:22px;background:#201d3a99;padding:10px 17px;border:1px solid #ddd9ff44;backdrop-filter:blur(10px)}
+.resources :is(button,#gameLink):hover{background:#44385e}
 .resources svg{width:18px;height:18px}
 footer{bottom:0;background:linear-gradient(transparent 27%,#08071bca 59%,#080718f5);padding-top:70px;padding-bottom:calc(var(--pad) + 6px)}
 #scrub{height:30px;position:relative;margin-bottom:10px;display:flex;align-items:center}
@@ -80,7 +80,7 @@ aside .remote{display:flex;gap:12px;align-items:center;padding:12px 20px}
  #scrub{margin-bottom:3px}
  #rail{--gap:2px}
  #rail div{height:3px}
- .resources button{font-size:12px;padding:8px 12px;gap:6px}
+ .resources :is(button,#gameLink){font-size:12px;padding:8px 12px;gap:6px}
  .brand{font-size:11px;gap:8px;letter-spacing:1.5px}
  .brand svg{width:22px}
  footer{padding-top:40px}
@@ -104,7 +104,7 @@ main{container-type:inline-size}
 }
 @container(max-width:490px){
  .resources{gap:5px}
- .resources button{padding:8px 10px;min-height:38px}
+ .resources :is(button,#gameLink){padding:8px 10px;min-height:38px}
  .resources .long{display:none}
  #script span::first-letter{text-transform:uppercase}
 }
@@ -131,13 +131,42 @@ dialog a:hover{color:#ffbf99;text-decoration-color:currentColor}
 .sourceList p,.sourceList blockquote{font:14px/1.45 Arial;margin:4px 0;color:#ccc5df}
 .sourceList blockquote{font:17px/1.45 Georgia,serif;padding-left:12px;border-left:2px solid #fe9876;margin:9px 0;color:#fff7ef}
 .sourceList a:not(:first-child){font-size:14px;color:#ffbc94}
-#phoneCode{width:min(400px,94vw);text-align:center}
-#phoneCode>div:last-child{padding:18px;overflow:auto;line-height:1.45;overflow-wrap:anywhere}
-#phoneCode img{display:block;width:min(270px,95%);border-radius:9px;margin:0 auto 20px}
-#phoneCode a{color:#ffbc94;font-size:14px}
-#phoneCode p{color:#cec7df;margin:14px 0 5px}
+:is(#phoneCode,#audienceCode){width:min(400px,94vw);text-align:center}
+:is(#phoneCode,#audienceCode)>div:last-child{padding:18px;overflow:auto;line-height:1.45;overflow-wrap:anywhere}
+:is(#phoneCode,#audienceCode) img{display:block;width:min(270px,95%);border-radius:9px;margin:0 auto 20px}
+:is(#phoneCode,#audienceCode) a{color:#ffbc94;font-size:14px}
+:is(#phoneCode,#audienceCode) p{color:#cec7df;margin:14px 0 5px}
 @media(max-width:520px){
  .sourceList{padding-inline:14px}
  .sourceList article{gap:10px;font-size:15px}
  .sourceList button{flex-basis:48px;font-size:13px}
+}
+
+/* Keep the film in place when a player opens the companion. */
+.companion,#gameLink{display:flex;align-items:stretch}
+.resources #gameLink{align-items:center;gap:9px;color:#ffe195;text-decoration:none;border-radius:22px 0 0 22px;background:#2c2038b0;border-color:#ffdb8669}
+.resources #gameCode{border-radius:0 22px 22px 0;border-color:#ffdb8669;border-left:0;color:#ffe195;background:#2c2038b0;padding-inline:11px 15px}
+.resources :is(#gameLink,#gameCode):hover{background:#58415b}
+#audienceCode{width:min(590px,94vw)}
+#audienceCode img{width:min(440px,95%,57dvh)}
+#audienceCode a{font-size:clamp(14px,2.1vw,20px)}
+@container(max-width:765px){
+ .resources #gameCode{display:none}
+ .resources #gameLink{border-radius:22px;gap:6px}
+ .resources :is(button,#gameLink){padding-inline:12px;gap:7px}
+}
+@container(max-width:595px){
+ .resources{gap:5px}
+ .resources .long{display:none}
+ :is(#gameLink,#script)>span::first-letter{text-transform:uppercase}
+ .resources :is(button,#gameLink){font-size:12px;padding:8px 10px;min-height:38px}
+}
+@container(max-width:440px){
+ .resources :is(#gameLink,#sources,#script) svg{display:none}
+ .resources :is(button,#gameLink){padding-inline:10px}
+ .brand{font-size:11px;letter-spacing:1px;gap:6px;white-space:nowrap}
+}
+@container(max-width:350px){
+ .brand svg{display:none}
+ .resources :is(button,#gameLink){padding-inline:8px}
 }
