@@ -188,15 +188,17 @@ function title(c,closing){
   c.fillStyle='#f4eeff';c.font='500 49px Arial, sans-serif';
   if(closing){
     c.fillText('Anastasia Salter',8,453);
-    c.fillStyle='#ffd592';c.font='40px Arial, sans-serif';
-    c.fillText('anastasiasalter.net/DistantCoding',8,538);
+    c.fillStyle='#ffd592';c.font='48px Arial, sans-serif';
+    c.fillText('anastasiasalter.net',8,525);
     return;
   }
   c.fillText('Distant Coding and the Future',8,449);
   c.fillText('of Procedural Authorship',8,512);
-  c.fillStyle='#ff9785';c.fillRect(9,599,63,5);
+  c.fillStyle='#ff9785';c.fillRect(9,578,63,5);
   c.font='39px "Silkscreen"'; c.fillStyle='#fff0d8';
-  c.fillText('Anastasia Salter',99,617);
+  c.fillText('Anastasia Salter',99,596);
+  c.font='38px Arial, sans-serif';c.fillStyle='#ffe0a4';
+  c.fillText('University of Central Florida',99,649);
 }
 // The cold, unlit side of a planet drifts past the top of the computer.
 // Irregular flecks in the ring are a first glimpse of the pen trace.
