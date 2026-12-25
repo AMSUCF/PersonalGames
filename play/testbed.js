@@ -1,15 +1,27 @@
 // Each tool works on the same stretch of water. A wave is a single-step
 // rehearsal of the real crossing, with no separate preview physics.
-import {pieces,shores,cats,clamp,goals,validGoal,subject} from './project.js';
+import {hazards,pieces,pieceName,shores,cats,clamp,goals,validGoal,subject} from './project.js';
 import {btn,icon,all,find,canvasFor} from './ui.js';
 import {cat,box,glow,star,seal,sin,cos,round,TAU} from './art.js';
-import {Crossing,airtime,height,castTime,envelopeY} from './crossing.js';
+import {Crossing,airtime,height,castTime,envelopeY,moveFor,safeText,hitText} from './crossing.js';
 import {geometry,track,paintWaves,markWave,scoreWave,ocean,particles} from './voyage.js';
+
+// Stay on the selected wave when it can demonstrate the tool. Prefer the
+// giant for Flash because only the taller jump clears it.
+export function testWave(p,tool,current){
+  let target;
+  if(tool===2)target=p.course.includes('b')?/b/:/[se]/.test(p.course)?/[se]/:/[mh]/;
+  else if(tool===4&&p.effect===2)target=/m/;
+  else if(tool===0||tool===3||tool===4)target=hazards;
+  if(!target||target.test(p.course[current]||''))return current;
+  const first=[...p.course].findIndex(k=>target.test(k));
+  return first<0?current:first;
+}
 
 export function field(p,flash=false,writing=false){
   const canvas=flash?'id="tween" tabindex="0" role="application" aria-label="Drag the gold keyframe to set your jump. Arrow keys also move it."':'id="water" aria-hidden="true"';
   return `<section class="playfield" aria-label="Test a wave">
-    <div class="test-head"><b>${icon('controller')} Pick a wave to test</b><span class="destination"></span></div>
+    <div class="test-head"><b>${icon('controller')} ${writing?'Pick or drag a wave':'Pick a wave to test'}</b><span class="destination"></span></div>
     <div class="glass">
       <canvas ${canvas} width="360" height="200"></canvas>
       <div class="test-hud">
@@ -22,7 +34,9 @@ export function field(p,flash=false,writing=false){
     </div>
     <div class="test-actions">
       ${btn('leap',icon('arrow')+'Jump','cream')}
-      ${btn('idle','Pass','secondary')}
+      ${btn('dive',icon('dive')+'Dive','secondary')}
+      ${btn('dash',icon('dash')+'Dash','secondary')}
+      ${btn('idle',icon('coast')+'Pass','secondary')}
       ${btn('cast','<canvas width="48" height="48" aria-hidden="true"></canvas><span></span><i></i>','secondary')}
     </div>
     <div class="tape">${btn('sequence',icon('play')+'<span>Play all</span>','chip','aria-label="Play all waves" title="Play all waves" aria-pressed="false"')}${track(p)}</div>
@@ -31,16 +45,17 @@ export function field(p,flash=false,writing=false){
 
 const outcomes={
   hit:'Hit! −1 heart',repair:'+1 heart',full:'Full health',drift:'Heart missed',
-  peace:'Protected!',star:'Squid turned into mail!',safe:'Jump cleared!'
+  peace:'Protected!'
 };
 function verdict(p,key,e,action){
   const goal=p.goal;
   if(key==='catch')return goal===1?'Caught! Try passing instead.':'+1 letter';
   if(key==='skip')return goal===2?'Missed it! Try jumping.':'+1 unread';
   if(key==='rescue')return cats[p.cat]+' saved you!';
-  if(key==='star'&&e.big)return 'Giant turned into mail!';
+  if(key==='star')return pieces[e.kind]+' turned into mail!';
+  if(key==='hit'&&e.kind!=='s'&&e.kind!=='b')return hitText[e.kind]+' · −1 heart';
   if(key==='hit'&&action==='jump')return 'Too low! −1 heart';
-  if(key==='safe')return e.big?'Giant cleared!':'Squid cleared!';
+  if(key==='safe'||key==='break')return safeText[e.kind];
   return outcomes[key];
 }
 
@@ -74,6 +89,7 @@ export function rehearsal(app,{onSelect,onCast}={}){
   const jump=find('[data-act=leap]'),pass=find('[data-act=idle]');
   const power=find('[data-act=cast]'),sealIcon=canvasFor('[data-act=cast] canvas');
   const timer=find('i',power),castLabel=find('span',power),waveName=find('.wave-name');
+  const moves={jump,dive:find('[data-act=dive]'),dash:find('[data-act=dash]'),pass,spell:power};
   let p,run,draw,wave=0,moving=false,elapsed=0,action='',duration=0,whole=false,origin=0;
   let burst=null;
   function hearts(){
@@ -91,7 +107,7 @@ export function rehearsal(app,{onSelect,onCast}={}){
     wave=n;
     if(!whole)app.wave=wave;
     const kind=p.course[wave];
-    waveName.textContent=(whole?wave+1+' / '+p.course.length:'Wave '+(wave+1))+' · '+pieces[kind];
+    waveName.textContent=(whole?wave+1+' / '+p.course.length:'Wave '+(wave+1))+' · '+pieceName(kind);
     const label=subject(p,wave);
     bubble.hidden=!label||flash;
     find('span',bubble).textContent=label;
@@ -105,7 +121,11 @@ export function rehearsal(app,{onSelect,onCast}={}){
   }
   function controls(){
     const busy=whole&&!run.waiting;
-    jump.disabled=pass.disabled=busy;
+    const cue=app.settings.hints&&whole&&run.waiting?moveFor(run):'';
+    for(const [key,button] of Object.entries(moves)){
+      if(button!==power)button.disabled=busy;
+      button.classList.toggle('suggest',cue===key);
+    }
     power.disabled=busy||!p.word||p.locked||whole&&run.cool>0;
     const text=whole&&run.cool?Math.ceil(run.cool)+' s':p.word||'…';
     if(castLabel.textContent!==text)castLabel.textContent=text;
@@ -134,7 +154,7 @@ export function rehearsal(app,{onSelect,onCast}={}){
     particles(run,key,e);hearts();
     scoreWave(p,e);
     say(verdict(p,key,e,action),key);
-    app.fx(key==='hit'?'splash':key==='skip'||key==='drift'?'tap':'catch');
+    app.fx(key==='hit'?'splash':key==='break'?'break':key==='skip'||key==='drift'?'tap':'catch');
   }
   function reset(preserve=false){
     moving=false;
@@ -196,6 +216,13 @@ export function rehearsal(app,{onSelect,onCast}={}){
     run.action(move);controls();
     app.fx(move==='pass'?'tap':move);
   }
+  // Put the boat in danger to demonstrate a cat rescue. Passing quietly
+  // is safe around a puffer, so jump to wake it in that case.
+  function testRescue(){
+    const kind=p.course[wave];
+    if(hazards.test(kind))play(kind==='p'?'jump':'pass');
+    else say('No monsters on this route');
+  }
   function tick(now,dt,t){
     if(moving){
       elapsed+=dt;
@@ -237,15 +264,16 @@ export function rehearsal(app,{onSelect,onCast}={}){
       const n=Number(key.slice(4));
       ready(p,n);return true;
     }
-    const move={leap:'jump',idle:'pass',cast:'spell'}[key];
+    const move={leap:'jump',dive:'dive',dash:'dash',idle:'pass',cast:'spell'}[key];
     if(move){play(move);return true}
   }
   function key(k,e){
-    const move={' ':'jump',x:'spell',X:'spell',ArrowUp:'jump',ArrowDown:'pass'}[k];
+    const move={' ':'jump',x:'spell',z:'dash',Shift:'dash',w:'jump',s:'dive',ArrowUp:'jump',
+      ArrowDown:'dive',v:'pass'}[k.length===1?k.toLowerCase():k];
     if(move){
       if(!e.repeat)play(move);
       return true;
     }
   }
-  return {act,key,tick,ready,play,get wave(){return wave}};
+  return {act,key,tick,ready,play,testRescue,get wave(){return wave}};
 }

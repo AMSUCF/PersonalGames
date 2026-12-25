@@ -2,7 +2,7 @@ import {build,spared,allTools,copy,stock,clamp,tools,goals,cats,skies,saves,mail
 import {btn,mark,go,esc,icon,find,all,canvasFor} from './ui.js';
 import {box,oval,line,glow,seal,letter,cat,pixel,star,sin,cos,round,mix,TAU} from './art.js';
 import {boat,monster} from './sea.js';
-import {field,rehearsal} from './testbed.js';
+import {field,rehearsal,testWave} from './testbed.js';
 import {postcard,postmark} from './voyage.js';
 import {height,airtime,probe,bounds,contact,canCross,castTime} from './crossing.js';
 import {room} from './maker.js';
@@ -358,16 +358,10 @@ export function spare(app,{draft,report}){
     find('[data-act=build]').disabled=!ok;
     if(changed===5){story();return}
     find('.playfield').hidden=false;book.hidden=true;
-    let n=panel.wave;
-    if(changed===0||changed===3||changed===4){
-      const target=changed===4&&v.effect===2?/m/:/[sb]/;
-      if(!target.test(v.course[n]))n=v.course.search(target);
-    }
-    if(changed===2)n=v.course.indexOf('b');
-    panel.ready(v,n<0?0:n);
+    panel.ready(v,testWave(v,changed,panel.wave));
     if(changed===2)panel.play('jump');
     if(changed===0||changed===4)panel.play('spell');
-    if(changed===3)panel.play('pass');
+    if(changed===3)panel.testRescue();
   }
   update();
   return {index:7,background:(c,w,h)=>room(7,c,w,h),act(key){

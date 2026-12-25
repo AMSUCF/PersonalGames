@@ -70,7 +70,7 @@ async function offers(p,n,policy){
     await turn.waitFor({state:'visible'});
     const isMail=(await turn.innerText()).includes('Envelope');
     if(n===9){
-      const expected=['Giant','Envelope','Monster','Giant','Envelope','Monster','Heart','Envelope','Monster'];
+      const expected=['Giant','Envelope','Ray','Eel','Envelope','Crab','Heart','Envelope','Puffer'];
       assert((await turn.innerText()).startsWith(expected[j]));
       assert.equal(await p.locator('.waveTrack').getAttribute('data-wave'),String(j));
     }
@@ -79,9 +79,12 @@ async function offers(p,n,policy){
       assert.equal(await p.locator('.subject').innerText(),n===9?'One more <draft>?':'Action required');
       await screen(p,'monster-'+n);
     }
-    const key=policy(isMail,j);
+    const counter=n===9?{2:'dive',3:'dive',5:'dash',8:'pass'}:{};
+    const key=counter[j]||policy(isMail,j);
     if(key==='jump')await p.keyboard.press('ArrowUp');
     else if(key==='spell')await p.keyboard.press('x');
+    else if(key==='dive')await p.keyboard.press('ArrowDown');
+    else if(key==='dash')await p.keyboard.press('z');
     else await click(p,'pass');
     await turn.waitFor({state:'hidden'});
   }
@@ -90,8 +93,10 @@ async function make(browser){
   const {decode}=await import('../play/project.js');
   const p=await open(browser);
   const use=k=>click(p,k);
-  await screen(p,'title');
-  await use('begin');
+  await screen(p,'title');await use('about');
+  assert.match(await p.locator('dialog').innerText(),/Emily K. Johnson led at the University of Virginia/);
+  assert.equal(await p.locator('dialog p a').getAttribute('href'),'https://anastasiasalter.net/unmaking/workshop/');
+  await use('dismiss');await use('begin');
   await screen(p,'design');
   const feedback=key=>p.locator('.feedback[data-result="'+key+'"]').waitFor({state:'visible'});
   const kinds=()=>p.locator('.waveTrack .tile').evaluateAll(tiles=>tiles.map(t=>t.dataset.kind).join(''));
@@ -103,10 +108,31 @@ async function make(browser){
   await use('leap');await feedback('hit');
   assert.equal(await p.locator('.test-life .spent').count(),1);
   await screen(p,'giant');
+  await action(p,'wave0').dragTo(action(p,'wave4'));
+  assert.equal(await kinds(),'mrEmbchmp');
+  assert.equal(await p.locator('.bubble span').innerText(),'One more <draft>?');
+  await action(p,'placep').dragTo(action(p,'wave2'));
+  assert.equal(await kinds(),'mrpmbchmp');
+  await use('undoWave');await use('undoWave');
+  assert.equal(await kinds(),'bmrEmchmp');
+  assert.equal(await p.locator('.bubble span').innerText(),'One more <draft>?');
+  await use('later');assert.equal(await kinds(),'mbrEmchmp');
+  assert.equal(await p.locator('.bubble span').innerText(),'One more <draft>?');
+  await use('earlier');await use('insert');await use('placee');
+  await use('dive');await feedback('hit');await use('leap');await feedback('safe');
+  await use('aim');assert.equal(await kinds(),'bEmrEmchmp');
+  await use('leap');await feedback('hit');await use('dive');await feedback('safe');
+  await screen(p,'eel');await use('remove');await use('undoWave');
+  assert.equal(await kinds(),'bEmrEmchmp');await use('remove');
+  for(const [i,move,result] of [[2,'dive','safe'],[5,'dash','break'],[8,'idle','safe']]){
+    await use('wave'+i);await use('leap');await feedback('hit');
+    await use(move);await feedback(result);
+    assert.equal(await p.locator('.test-life .spent').count(),0);
+  }
   await use('wave1');await use('placeh');await use('leap');await feedback('repair');
   await use('goal1');assert(await action(p,'workshop').isDisabled());
   await use('undoWave');assert(await action(p,'workshop').isEnabled());
-  assert.equal(await kinds(),'bmsbmshms');
+  assert.equal(await kinds(),'bmrEmchmp');
   await use('sequence');
   await use('idle');await feedback('hit');
   await p.locator('.waveTrack[data-wave="1"]').waitFor();
@@ -141,11 +167,12 @@ async function make(browser){
   await screen(p,'jump');
   await use('done');
   assert(await action(p,'lane1').isDisabled());
-  await use('lane0');await use('undo');
+  await use('lane0');await use('undo');await use('wave8');
   for(const lane of [2,1,1,2,2])await use('lane'+lane);
   assert.match(await p.locator('.status').innerText(),/Button · 2 saves/);
   await feedback('rescue');
-  await screen(p,'dock');await use('done');
+  assert.match(await p.locator('.wave-name').innerText(),/Puffer/);
+  await screen(p,'dock');await use('wave0');await use('done');
   await p.locator('#verb').fill('Glimmer');await use('spell2');await use('cast');await feedback('catch');
   await use('spell0');await use('cast');await feedback('star');
   await screen(p,'robot');await use('done');
@@ -167,7 +194,7 @@ async function make(browser){
   await use('color2');await use('board');await screen(p,'bits');
   await use('done');
   await screen(p,'author');
-  assert.equal(await kinds(),'bmsbmshms');
+  assert.equal(await kinds(),'bmrEmchmp');
   await use('play');
   assert.match(await p.locator('.brief').innerText(),/Lee & <Sky>/);
   await use('step');await use('sail');
@@ -187,12 +214,12 @@ async function make(browser){
   assert.match(await p.locator('.testScore').innerText(),/3 \/ 3/);
   await use('case2');assert.equal(await p.locator('.readout strong').innerText(),'Hit');
   await use('rules');
-  assert.equal(await kinds(),'bmsbmshms');
+  assert.equal(await kinds(),'bmrEmchmp');
   assert.equal(await action(p,'goal1').getAttribute('aria-pressed'),'true');
   await use('template');assert.equal(await kinds(),'msmssmsms');
   await use('leap');await feedback('catch');
   await screen(p,'template');
-  await use('all');assert.equal(await kinds(),'bmsbmshms');
+  await use('all');assert.equal(await kinds(),'bmrEmchmp');
   await use('leap');await feedback('safe');
   await use('spare1');await use('spare5');await use('sea');await use('goal1');
   await screen(p,'choices');await use('build');
@@ -213,7 +240,7 @@ async function make(browser){
   assert.deepEqual({turn,repeat,shore,cat,to,word,palette,goal,hull,kept},
     {turn:10,repeat:36,shore:2,cat:2,to:'Lee & <Sky>',word:'Glimmer',palette:2,goal:1,hull:true,kept:127});
   assert(arc>78&&apex>54&&pixels.startsWith('80'));
-  assert.equal(project.course,'bmsbmshms');assert(project.ownSea);
+  assert.equal(project.course,'bmrEmchmp');assert(project.ownSea);
   assert.deepEqual(project.messages,['One more <draft>?']);
   const full=await download(p,'full');
   assert(full.includes('"play/maker.js"')&&!full.includes('Tomorrow </script>'));
@@ -303,7 +330,7 @@ async function deliver(browser,{hash,sealed}){
   await click(full,'commit');await click(full,'give');
   const {decode}=await import('../play/project.js');
   const revised=decode(new URL(await full.locator('#giftURL').inputValue()).hash.slice(6));
-  assert.equal(revised.project.course,'hmsbmshms');
+  assert.equal(revised.project.course,'hmrEmchmp');
   assert.deepEqual(revised.project.messages,[]);
   await click(full,'dismiss');await click(full,'undo');await click(full,'tool-5');
   assert.equal(await full.locator('#prompt').innerText(),'Can we talk later?');
@@ -343,7 +370,7 @@ async function phone(browser){
   await tap('finish');await tap('give');
   const {decode}=await import('../play/project.js');
   const kept=decode(new URL(await p.locator('#giftURL').inputValue()).hash.slice(6));
-  assert.equal(kept.project.course,'bmsbmshms');assert.equal(kept.project.kept,127);
+  assert.equal(kept.project.course,'bmrEmchmp');assert.equal(kept.project.kept,127);
   await tap('dismiss');await tap('undo');
   await tap('agent');await screen(p,'phone-agent');await tap('invoke');await tap('inspect');
   await tap('fit');await tap('rules');await tap('all');await tap('goal0');
@@ -351,15 +378,85 @@ async function phone(browser){
   await tap('give');await screen(p,'phone-gift');await p.close();
   console.log('Touch-only making, gifting the original, restoring and rebuilding at 320, 375 and 390 pixels passed.');
 }
+async function pilot(browser){
+  const p=await open(browser,{mobile:true});
+  const tap=k=>action(p,k).tap();
+  await tap('begin');
+  for(let i=0;i<6;i++)await tap('remove');
+  assert(await action(p,'remove').isDisabled());
+  const touch=await p.context().newCDPSession(p);
+  async function swipe(x,y,x1,y1,steps=1){
+    const point=(type,u)=>touch.send('Input.dispatchTouchEvent',{type,
+      touchPoints:type==='touchEnd'?[]:[{x:x+(x1-x)*u,y:y+(y1-y)*u}]});
+    await point('touchStart',0);
+    for(let i=1;i<=steps;i++)await point('touchMove',i/steps);
+    await point('touchEnd');
+  }
+  await tap('placer');await tap('wave2');await tap('placep');
+  const center=async key=>{
+    const box=await action(p,key).boundingBox();
+    return [box.x+box.width/2,box.y+box.height/2];
+  };
+  await swipe(...await center('placec'),...await center('wave1'),10);
+  assert.equal(await p.locator('.wave-name').innerText(),'Wave 2 · Crab');
+  await tap('pilot');
+  await p.locator('.turnPrompt').waitFor({state:'visible'});
+  await swipe(65,430,245,430);
+  await p.waitForFunction(()=>parseFloat(document.querySelector('#distance').style.width)>6);
+  assert(await action(p,'jump').isEnabled(),'A horizontal drag must not fire Jump');
+  // Reverse after a flick. While the helm is travelling back, the current
+  // nearly cancels out and the distance meter should barely move.
+  await p.keyboard.down('ArrowLeft');
+  await p.waitForTimeout(120);
+  const progress=()=>p.locator('#distance').evaluate(el=>parseFloat(el.style.width));
+  const before=await progress();
+  await p.waitForTimeout(200);
+  assert((await progress())-before<1,'Steering back should delay the encounter');
+  await p.keyboard.up('ArrowLeft');
+  await p.touchscreen.tap(156,425);
+  assert(await action(p,'jump').isDisabled());
+  await swipe(176,390,176,510);
+  assert(await action(p,'dive').isDisabled()&&await action(p,'jump').isEnabled());
+  await p.keyboard.press('Escape');await tap('retry');
+  await tap('pause');await tap('step');
+  const prompt=p.locator('.turnPrompt');
+  await prompt.waitFor({state:'visible'});
+  assert.match(await prompt.innerText(),/Ray ahead · Dive/);
+  await tap('pause');await tap('hints');
+  await p.locator('dialog').waitFor({state:'hidden'});
+  assert.match(await prompt.innerText(),/Your move/);
+  assert.equal(await p.locator('.helm .ready').count(),0);
+  await tap('dive');
+  await prompt.waitFor({state:'visible'});
+  assert.match(await prompt.innerText(),/Crab ahead/);await tap('dash');
+  await prompt.waitFor({state:'visible'});
+  assert.match(await prompt.innerText(),/Puffer ahead/);await tap('pass');
+  await p.locator('#view.lost').waitFor();
+  assert.equal(await p.locator('.brief h1').innerText(),'Made it!');
+  assert.deepEqual(await p.locator('.tile').evaluateAll(rows=>rows.map(r=>r.dataset.outcome)),['passed','broken','passed']);
+  await screen(p,'piloted');await tap('wave1');
+  assert.equal(await p.locator('.wave-name').innerText(),'Wave 2 · Crab');
+  await p.close();
+  console.log('Touch steering, keyboard braking, tap, dive reversal, hints and a full three-wave test back to its editor passed.');
+}
 async function realtime(browser){
   const p=await open(browser,{quiet:false});
   await click(p,'sample');await click(p,'sail');
-  const cue=on=>p.waitForFunction(expected=>!!document.querySelector('.helm .ready')===expected,on);
-  for(let j=0;j<9;j++){
-    await cue(true);
-    await p.waitForTimeout(120);
-    await p.keyboard.press('Space');
-    await cue(false);
+  const course='smrcmphEmebs';
+  const buttons={s:'jump',b:'jump',r:'dive',c:'dash',m:'jump',h:'jump',E:'dive',e:'jump'};
+  for(const [j,kind] of [...course].entries()){
+    const key=buttons[kind];
+    const tile=p.locator('.waveTrack .tile').nth(j);
+    assert.equal(await tile.getAttribute('data-kind'),kind);
+    if(key){
+      // The short cue can fall between locator polls. Observe every animation frame.
+      await p.waitForFunction(k=>document.querySelector('.helm [data-act="'+k+'"].ready'),key);
+      await p.waitForTimeout(150);
+      await p.keyboard.press({jump:'Space',dive:'s',dash:'z'}[key]);
+    }
+    await p.waitForFunction(n=>!!document.querySelectorAll('.waveTrack .tile')[n]?.dataset.outcome,j);
+    const outcome=await tile.getAttribute('data-outcome');
+    assert(!['hit','rescue','unread','drift'].includes(outcome),kind+' '+outcome);
   }
   await p.locator('.post').waitFor();
   assert.match(await p.locator('.post h1').innerText(),/Pip/);
@@ -379,6 +476,7 @@ async function realtime(browser){
     if(process.env.TWINE_WEB)await inTwine(browser);
     await deliver(browser,links);
     await phone(browser);
+    await pilot(browser);
     await realtime(browser);
     assert.deepEqual(errors,[]);
   }finally{

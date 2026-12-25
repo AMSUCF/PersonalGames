@@ -1,9 +1,19 @@
 // The workshop and the full game share one clock, jump curve and contact test.
-import {legacyCourse,saves,spared,clamp} from './project.js';
+import {legacyCourse,saves,spared,clamp,isEel} from './project.js';
 export const airtime=1.48;
 export const recharge=5.7;
 export const mailTime=.28;
 export const envelopeY=60;
+export const diveDepth=31;
+export const dashTime=1.13;
+export const helmMin=-27,helmMax=122;
+const ease=x=>x*x*(3-2*x);
+// Helm motion changes the time of contact. The dash has a sharp leading
+// edge and glides back slowly enough to let the next wave read clearly.
+function thrust(t){
+  if(t<0||t>dashTime)return 0;
+  return 46*ease(t<.34?t/.34:(dashTime-t)/(dashTime-.34));
+}
 // Apply a carried spell after the next takeoff prompt, while its target
 // is beside the bow. A long seal mustn't consume a step before it is seen.
 const reach=.42;
@@ -47,6 +57,49 @@ export function waves(p){
     kind,id,mail:kind==='m',big:kind==='b',heart:kind==='h'
   }));
 }
+// The editor, timing cues and win check all use these same maneuvers.
+export function moveFor(run,e=run.next){
+  if(!e)return '';
+  const p=run.p;
+  if(!e.mail&&!e.heart&&p.effect!==2&&run.spell>0&&run.spell>=run.remaining(e))return 'pass';
+  if(e.kind==='r'||e.kind==='E')return 'dive';
+  if(e.kind==='c')return 'dash';
+  if(e.kind==='p'||e.mail&&p.goal===1&&run.unread<3)return 'pass';
+  if(e.big){
+    const {time,rise}=bounds(p.hull,true);
+    const clears=p.arc*(1-(2*time/airtime)**2)>=rise;
+    // Don't light up Jump for a giant that this particular jump can't clear.
+    if(!clears)return !run.cool&&p.effect!==2&&!p.noPower&&!p.locked?'spell':'';
+  }
+  return 'jump';
+}
+
+export const safeText={
+  s:'Squid cleared!',b:'Giant cleared!',r:'Under the ray!',c:'Shell cracked!',
+  p:'Still asleep…',e:'Over the bolt!',E:'Under the bolt!'
+};
+export const hitText={
+  s:'Jump the tentacles',b:'Try a higher jump',r:'Dive under the ray',c:'Dash through the shell',
+  p:'Pass quietly',e:'Jump the low bolt',E:'Dive under the high bolt'
+};
+
+// A crab guards a column, a ray sweeps the sky, an eel fires a short
+// pulse in its chosen lane. A puffer only strikes if a maneuver wakes it.
+function encounter(run,e,dx){
+  const y=run.height,near=Math.abs(dx),hull=run.p.hull;
+  switch(e.kind){
+    case 'r':return near<(hull?.29:.39)&&y> -14;
+    case 'c':return near<(hull?.30:.4);
+    case 'e':return near<.17&&y<28;
+    case 'E':return near<.17&&y> -14;
+    case 'p':
+      if(!e.awake&&near<.82&&(Math.abs(y)>3||run.dashing||run.cool>recharge-.8)){
+        e.awake=true;e.woke=run.time;
+      }
+      return e.awake&&near<(hull?.255:.37);
+    default:return contact(dx,y,hull,e.big);
+  }
+}
 export class Crossing{
   constructor(project,{trial=false,step=false,emit=()=>{},wave}={}){
     this.p=project;
@@ -58,6 +111,9 @@ export class Crossing{
     this.duration=trial?11.35:this.events.at(-1).at+2.87;
     this.max=this.events.filter(e=>e.mail).length;
     this.time=0;this.air=-10;this.height=0;this.cool=0;this.spell=0;
+    this.rate=speed(project);
+    this.helm=0;this.aim=null;this.stick=0;this.velocity=0;
+    this.burst=-1;this.pose='';this.from=0;
     this.waiting=false;this.life=3;this.rescues=saves(project);this.flash=0;
     this.caught=0;this.unread=0;this.hits=0;this.uses=0;
     this.done=false;this.win=false;this.firstMiss=null;
@@ -72,15 +128,55 @@ export class Crossing{
     }
   }
   get next(){return this.events.find(e=>!e.out)}
-  get lead(){return takeoff(this.p,this.next?.big)}
-  get airborne(){return this.air>=0&&this.air<airtime}
+  get lead(){
+    const kind=this.next?.kind;
+    return kind==='r'||kind==='c'||kind==='p'||isEel(kind) ? .74 : takeoff(this.p,kind==='b');
+  }
+  get vertical(){return this.air>=0&&this.air<airtime}
+  get airborne(){return this.vertical&&this.pose==='jump'}
+  get diving(){return this.vertical&&this.pose==='dive'}
+  get dashing(){return this.burst>=0&&this.burst<dashTime}
+  get offset(){return this.helm+thrust(this.burst)}
+  get progress(){return this.time+this.helm/this.rate}
+  remaining(e=this.next){return e?e.at-this.time-this.offset/this.rate:Infinity}
+  get cue(){
+    // Aim a take-off cue at where the bow will be if steering continues.
+    const d=this.aim==null?this.velocity*this.lead:this.aim-this.helm;
+    const x=clamp(this.helm+d,helmMin,helmMax);
+    return this.remaining()-this.lead-(x-this.helm)/this.rate;
+  }
+  setStep(enabled){
+    if(this.step===enabled)return;
+    this.step=enabled;this.steer();
+    const e=this.next;
+    // Let a maneuver that is already carrying the boat past a hazard
+    // finish. The first stop must be a fresh choice with every move usable.
+    if(e&&enabled){
+      const committed=this.remaining()<=this.lead&&(this.vertical||this.dashing||this.remaining()<=.3);
+      e.offered=committed;
+    }
+    if(!enabled)this.waiting=false;
+  }
+  steer(direction=0){
+    this.aim=null;
+    this.stick=this.step?0:clamp(direction,-1,1);
+    if(!this.stick)this.velocity=0;
+  }
+  steerTo(x){
+    if(this.step)return;
+    this.stick=0;
+    this.aim=clamp(x,helmMin,helmMax);
+  }
   action(action){
     if(this.done)return false;
-    if(action==='jump'){
-      if(this.airborne)return false;
-      this.air=0;
+    if(action==='jump'||action==='dive'){
+      if(this.vertical&&this.pose===action)return false;
+      this.from=this.height;this.pose=action;this.air=0;
+    }else if(action==='dash'){
+      if(this.dashing)return false;
+      this.burst=0;
     }else if(action==='spell'){
-      if(this.cool>0)return false;
+      if(this.cool>0||this.p.noPower||this.p.locked)return false;
       this.cool=recharge;this.spell=castTime(this.p);
     }else if(action!=='pass'||!this.waiting)return false;
     this.waiting=false;this.emit(action);return true;
@@ -93,21 +189,32 @@ export class Crossing{
   }
   advance(dt){
     const e=this.next;
-    if(this.step&&e&&!e.offered&&e.at-this.time<=this.lead+dt){
-      dt=Math.max(0,e.at-this.lead-this.time);
+    if(this.step&&e&&!e.offered&&e.at-this.progress<=this.lead+dt){
+      dt=Math.max(0,e.at-this.lead-this.progress);
+      this.air=this.burst=-1;this.height=0;
       e.offered=this.waiting=true;
       this.emit('offer',e);
     }
     this.time+=dt;
     this.cool=Math.max(0,this.cool-dt);this.spell=Math.max(0,this.spell-dt);
     this.flash=Math.max(0,this.flash-dt);
-    if(this.airborne){
+    if(!this.step&&(this.stick||this.aim!=null)){
+      const top=this.rate*.96;
+      const desired=this.aim==null?this.stick*top:clamp((this.aim-this.helm)*16,-top,top);
+      this.velocity+=(desired-this.velocity)*Math.min(1,dt*23);
+      this.helm=clamp(this.helm+dt*this.velocity,helmMin,helmMax);
+      if(this.helm===helmMax&&this.velocity>0||this.helm===helmMin&&this.velocity<0)this.velocity=0;
+    }
+    if(this.dashing)this.burst+=dt;
+    if(this.vertical){
       this.air+=dt;
-      this.height=height(this.p.arc,this.p.apex,this.air);
-      if(!this.airborne)this.emit('land');
+      const u=Math.min(1,this.air/airtime);
+      const y=this.pose==='dive'?-diveDepth*(1-(2*u-1)**4):height(this.p.arc,this.p.apex,this.air);
+      this.height=y+this.from*(1-ease(Math.min(1,this.air/.32)));
+      if(!this.vertical){this.height=0;this.emit('land')}
     }
     if(e){
-      const dx=e.at-this.time;
+      const dx=this.remaining(e);
       if(e.heart){
         if(collect(dx,this.height)){
           e.out=this.life===3?'full':'repair';
@@ -125,8 +232,10 @@ export class Crossing{
         }
       }else if(this.spell&&this.p.effect===0&&dx<reach){
         this.uses++;e.out='star';this.emit('star',e);
-      }else if(contact(dx,this.height,this.p.hull,e.big)){
-        if(this.spell&&this.p.effect===1){
+      }else if(encounter(this,e,dx)){
+        if(e.kind==='c'&&this.dashing){
+          e.out='broken';this.emit('break',e);
+        }else if(this.spell&&this.p.effect===1){
           this.uses++;e.out='peace';this.emit('peace',e);
         }else{
           this.hits++;
@@ -141,7 +250,7 @@ export class Crossing{
         e.out='passed';this.emit('safe',e);
       }
     }
-    if(this.life<=0||this.time>=this.duration){
+    if(this.life<=0||this.progress>=this.duration){
       this.done=true;
       this.win=this.life>0&&[true,this.unread>=3,this.caught===this.max][this.p.goal];
       this.emit('end');
@@ -157,9 +266,8 @@ export function canCross(p){
     run.tick(40);
     if(run.done)break;
     const e=run.next;
-    if(e.big&&!run.cool&&p.effect!==2)run.action('spell');
-    else if(e.mail&&p.goal===1)run.action('pass');
-    else run.action('jump');
+    // An unavoidable hit can still be survived with a cat or enough hearts.
+    if(!run.action(moveFor(run,e)||'pass'))return false;
   }
   return run.win;
 }

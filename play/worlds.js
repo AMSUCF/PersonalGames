@@ -126,7 +126,7 @@ function courier(c,x,y,walk,t){
 }
 const blocked=(col,row)=>(col===2&&row===1)||(col===4&&row===2)||(col===5&&row===0);
 const plankX=j=>48+30*j,plankY=r=>84+43*r;
-export function adventure({p,app,layout,ready,refocus,tryMove}){
+export function adventure({p,app,layout,ready,refocus,testRescue}){
   const allowed=(a,i,r)=>r>=0&&r<=2&&!blocked(i,r)&&Math.abs((a[i-1]??1)-r)<=1;
   let path=[];
   for(const r of p.walk){
@@ -155,7 +155,7 @@ export function adventure({p,app,layout,ready,refocus,tryMove}){
     const extra=treats.filter(([i,j])=>path[i]===j).length;
     if(complete)refocus();
     ready(complete,complete?cats[p.cat]+' · '+saves(p)+(saves(p)===1?' save':' saves'):extra?'+'+extra+' extra '+(extra===1?'save':'saves'):'Pick a lit plank');
-    if(complete&&!first){app.fx('catch');tryMove('pass')}
+    if(complete&&!first){app.fx('catch');testRescue()}
     first=false;
   }
   update();

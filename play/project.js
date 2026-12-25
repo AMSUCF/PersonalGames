@@ -21,16 +21,28 @@ export const sprites=['003c7edbff666699','0042667e5a7e2c24','0066ffff7e3c1800','
 // Wave order is authored data. One character per slot keeps gift URLs short.
 // Links made before the level editor retain their original 15-wave course.
 export const legacyCourse='msmssmsmssmssms';
-export const starterCourse='smsbmshms';
+export const starterCourse='smrEmchmp';
+export const sampleCourse='smrcmphEmebs';
 export const agentCourse='msmssmsms';
-export const pieces={s:'Squid',m:'Letter',b:'Giant',h:'Heart'};
+// Uppercase E is a high bolt from the same eel. The aim travels with its
+// tile, like the subject line, even when the author moves it in the sea.
+export const hazards=/^[sbrcpeE]$/;
+export const brushes='sbrcpemh';
+export const pieces={s:'Squid',b:'Giant',r:'Ray',c:'Crab',p:'Puffer',e:'Eel',E:'Eel',m:'Letter',h:'Heart'};
+export const pieceName=kind=>kind==='E'?'Eel · high':kind==='e'?'Eel · low':pieces[kind];
+export const shortSea=3,longSea=12;
+export const isEel=k=>k==='E'||k==='e';
+const letters=new Set(brushes+'E');
+const goodCourse=s=>typeof s==='string'&&(s.length===15||s.length>=shortSea&&s.length<=longSea)&&[...s].every(k=>letters.has(k));
 export const winds=['Gentle','Steady','Fast'];
 const subjects=['Action required','Following up','Quick question','Overdue','One last thing',
   'Circling back','Reminder','Just checking in','Urgent'];
 export function subject(p,i){
-  if(!/[sb]/.test(p.course[i]))return '';
-  const index=p.course.slice(0,i).replace(/[^sb]/g,'').length;
-  return p.messages?.[i]||subjects[index%subjects.length];
+  const kind=p.course[i];
+  if(!hazards.test(kind))return '';
+  const index=[...p.course.slice(0,i)].filter(k=>hazards.test(k)).length;
+  const calls={c:'Final notice',p:'Gentle reminder',r:'Looping you in',e:'Low priority',E:'High priority'};
+  return p.messages?.[i]||calls[kind]||subjects[index%subjects.length];
 }
 export const mailCount=course=>course.split('m').length-1;
 export const validGoal=(course,goal)=>mailCount(course)>=[0,3,1][goal];
@@ -48,6 +60,7 @@ export const example={
   pixels:sprites[1], palette:0, goal:0, hull:true, kept:127, course:starterCourse, ownSea:true, messages:[]
 };
 
+export const sample={...example,course:sampleCourse,arc:88};
 export const fresh=()=>copy({...example,repeat:8,shore:-1,arc:58,apex:45,walk:[],cat:-1});
 export function copy(o){return JSON.parse(JSON.stringify(o))}
 export const clamp=(n,lo,hi)=>Math.min(hi,Math.max(lo,n));
@@ -62,7 +75,7 @@ const num=(v,lo,hi,d)=>Number.isInteger(v)&&v>=lo&&v<=hi?v:d;
 export function validate(raw,draft=false){
   const o=raw||{},d=example;
   const turn=turns.includes(o.turn)?o.turn:d.turn;
-  const course=typeof o.course==='string'&&/^(?:[smbh]{9}|[smbh]{15})$/.test(o.course)?o.course:legacyCourse;
+  const course=goodCourse(o.course)?o.course:legacyCourse;
   const messages=Array.isArray(o.messages)?Array.from(o.messages.slice(0,course.length),value=>text(value,22,'')):[];
   while(messages.length&&!messages.at(-1))messages.pop();
   return {
@@ -98,7 +111,7 @@ export function build(project){
   });
   if(!p.ownSea){p.course=draft.course;p.messages=[]}
   // A deleted monster must never leave a private subject in the link.
-  p.messages=p.messages.map((value,i)=>/[sb]/.test(p.course[i])?value:'');
+  p.messages=p.messages.map((value,i)=>hazards.test(p.course[i])?value:'');
   while(p.messages.length&&!p.messages.at(-1))p.messages.pop();
   if(!validGoal(p.course,p.goal))p.goal=0;
   return p;

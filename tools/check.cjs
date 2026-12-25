@@ -77,6 +77,11 @@ async function check(){
     assert.equal(await citations.locator('article').count(),sources.flatMap(group=>group.items).length);
     assert(await citations.getByText(/more like writing than coding/).isVisible());
     assert(await citations.getByText(/writing Inform is like writing a book/).isVisible());
+    const original=citations.locator('article').filter({hasText:'The Unread Sea'});
+    assert.match(await original.innerText(),/Emily K\. Johnson led at the University of Virginia/i);
+    assert.equal(await original.getByRole('link',{name:/Critical Making: Grammars/i}).getAttribute('href'),
+      'https://anastasiasalter.net/unmaking/workshop/');
+    assert.match(await p.locator('#notes [data-time="387"]').textContent(),/workshop Emily Johnson and I led at UVA/);
     await shot('citations');
     await p.keyboard.press('Space');
     assert.equal(await p.evaluate(()=>film.playing),false);

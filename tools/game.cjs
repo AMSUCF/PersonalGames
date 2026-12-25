@@ -8,8 +8,8 @@ async function main(){
   const source=await collect(path=>readFile(resolve(__dirname,'..',path)));
   await writeFile(process.argv[2],bundle(source));
   if(process.argv[3]){
-    const {example}=await import('../play/project.js');
-    await writeFile(process.argv[3],bundle(source,example,true));
+    const {sample}=await import('../play/project.js');
+    await writeFile(process.argv[3],bundle(source,sample,true));
   }
 }
 main().catch(error=>{console.error(error);process.exitCode=1});

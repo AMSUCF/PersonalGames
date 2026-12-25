@@ -1,13 +1,15 @@
+import {helm} from './helm.js';
 import {publicGame} from './shell.js';
-import {Crossing,airtime,castTime,recharge,envelopeY,height,speed} from './crossing.js';
-import {build,spared,cats,shores,spells,clamp,saves,pieces,subject as subjectLine} from './project.js';
+import {Crossing,airtime,castTime,recharge,envelopeY,height,speed,diveDepth,moveFor,safeText,hitText} from './crossing.js';
+import {build,spared,cats,shores,spells,clamp,saves,pieceName,subject as subjectLine} from './project.js';
 import {esc,btn,ico,icon,find,all,go,local} from './ui.js';
-import {box,oval,star,seal,glow,letter,heart,cat,sin,cos,round,mix,TAU} from './art.js';
-import {coast,island,boat,foam,monster,giant} from './sea.js';
+import {box,oval,star,seal,glow,letter,heart,cat,sin,cos,round,mix,TAU,abs} from './art.js';
+import {coast,island,boat,foam} from './sea.js';
+import {beast,creatureTile,enemy,labelHeight,bell,wake,shards,riseAt} from './creatures.js';
 
 function instructions(p,length=p.course.length){
   const level=p.course.slice(0,length);
-  const threats=level.replace(/[^sb]/g,'').length;
+  const threats=level.replace(/[mh]/g,'').length;
   const letters=level.replace(/[^m]/g,'').length;
   if(p.goal===1)return 'Leave at least three letters unread.';
   if(p.goal===2)return letters===1?'Jump to catch the one letter at sea.':'Jump to catch all '+letters+' letters.';
@@ -21,19 +23,20 @@ export function track(p,interactive=true,trial=false){
     const art='<canvas aria-hidden="true" width="46" height="40"></canvas>';
     return interactive?btn('wave'+i,art,'tile'):'<span class="tile">'+art+'</span>';
   });
-  return `<div class="waveTrack ${course.length===15?'long':trial?'trial':''}" role="${interactive?'group':'img'}" aria-label="Your waves">${tiles.join('')}</div>`;
+  const n=course.length;
+  const columns=interactive&&n>9?Math.ceil(n/2):n;
+  return `<div style="--cols:${n};--rowsize:${columns}" class="waveTrack ${n>9?'long':trial?'trial':''}${n<7?' short':''}" role="${interactive?'group':'img'}" aria-label="Your waves">${tiles.join('')}</div>`;
 }
 export function swatch(c,kind){
   c.clearRect(0,0,46,40);c.imageSmoothingEnabled=false;
-  if(kind==='s')monster(c,23,31,1,.44);
-  if(kind==='b')giant(c,23,37,.58,.44);
   if(kind==='m')letter(c,23,20,2.28,2);
-  if(kind==='h')heart(c,7,8,4);
+  else if(kind==='h')heart(c,7,8,4);
+  else creatureTile(c,kind);
 }
 export function paintWaves(p){
   const el=find('.waveTrack');
   all('.tile',el).forEach((tile,i)=>{
-    const kind=p.course[i],label='Wave '+(i+1)+' · '+pieces[kind];
+    const kind=p.course[i],label='Wave '+(i+1)+' · '+pieceName(kind);
     if(tile.dataset.kind!==kind)swatch(find('canvas',tile).getContext('2d'),kind);
     if(tile.dataset.outcome){
       delete tile.dataset.outcome;
@@ -42,7 +45,7 @@ export function paintWaves(p){
     tile.dataset.kind=kind;tile.title=label;
     if(tile.tagName==='BUTTON')tile.setAttribute('aria-label',label);
   });
-  if(el.getAttribute('role')==='img')el.setAttribute('aria-label','Waves in order. '+Array.from(p.course.slice(0,el.childElementCount),ch=>pieces[ch]).join(', '));
+  if(el.getAttribute('role')==='img')el.setAttribute('aria-label','Waves in order. '+Array.from(p.course.slice(0,el.childElementCount),pieceName).join(', '));
 }
 // A result stays on its own tile until the player picks a different test.
 // A missed envelope is only a mistake if the author required every letter.
@@ -50,13 +53,13 @@ export function scoreWave(p,e){
   if(!e.out)return;
   const tile=find('.waveTrack').children[e.id];
   const [symbol,description]={
-    hit:['close','Lost a heart'],repair:['plus','Restored a heart'],full:['check','Full health'],
+    broken:['check','Shell cracked'],hit:['close','Lost a heart'],repair:['plus','Restored a heart'],full:['check','Full health'],
     drift:['minus','Heart passed'],passed:['check','Cleared'],rescue:['heart',cats[p.cat]+' rescued you'],
     star:['mail','Turned into mail'],peace:['check','Protected'],
     caught:[p.goal===1?'mail':'check','Letter caught'],
     unread:[p.goal===2?'close':p.goal===1?'check':'minus','Left unread']
   }[e.out];
-  const label='Wave '+(e.id+1)+' · '+pieces[e.kind]+' · '+description;
+  const label='Wave '+(e.id+1)+' · '+pieceName(e.kind)+' · '+description;
   tile.dataset.outcome=e.out;tile.title=label;
   if(tile.tagName==='BUTTON')tile.setAttribute('aria-label',label);
   const badge=document.createElement('span');
@@ -76,8 +79,9 @@ export function markWave(n){
   });
 }
 export function particles(run,key,e){
-  run.fx.push({key,at:run.time,x:e.at-run.time,y:e.mail||e.heart?envelopeY:16,big:e.big,
-    color:key==='hit'?'#ff6a80':key==='catch'||key==='star'?'#fff995':'#b3fff4'});
+  run.fx.push({key,at:run.time,x:run.offset+run.remaining(e)*run.rate,
+    y:e.mail||e.heart?envelopeY:riseAt(e,run)+(e.big?27:e.kind==='s'||e.kind==='c'?15:0),kind:e.kind,
+    color:key==='hit'?'#ff6a80':key==='catch'||key==='star'||key==='break'?'#fff995':'#b3fff4'});
 }
 export function spell(c,x,y,r,t,p){
   c.save();c.translate(x,y);
@@ -112,10 +116,12 @@ export function ocean(c,w,h,p,run,rest=false,rehearsal=false){
   if(rehearsal)rehearsalSkies.set(p.palette,sky);
   const geom=geometry(p,w,h,rehearsal);
   const {k,rate:speed}=geom;
-  const x0=rest?w*(tall?.235:.57):geom.x0;
-  const waterY=rest?h*(tall?.818:.773):geom.waterY;
+  const origin=rest?w*(tall?.235:.57):geom.x0;
+  const surface=rest?h*(tall?.818:.773):geom.waterY;
   return (t,look={x:0})=>{
-    const cart=run.time;
+    const cart=run.time,x0=origin+run.offset*k;
+    const depth=clamp(-run.height/diveDepth,0,1);
+    const waterY=surface-depth*(tall?5:16)*k;
     c.save();
     if(run.flash&&!matchMedia('(prefers-reduced-motion:reduce)').matches){
       c.translate(round(3*sin(t*145)*run.flash),round(3*sin(t*99)*run.flash));
@@ -139,7 +145,7 @@ export function ocean(c,w,h,p,run,rest=false,rehearsal=false){
     const head=waterY-run.height*k;
     for(const e of run.events){
       if(rest||e.out&&!['passed','unread','drift'].includes(e.out))continue;
-      const dx=e.at-cart,x=x0+dx*speed,y=e.mail||e.heart?waterY-envelopeY*k:waterY+1;
+      const dx=e.at-cart,x=origin+dx*speed,y=e.mail||e.heart?waterY-envelopeY*k:waterY+1;
       if(x< -55||x>w+60)continue;
       if(e.heart){
         glow(c,x,y,25*k,'#ff6a9acf');
@@ -151,19 +157,14 @@ export function ocean(c,w,h,p,run,rest=false,rehearsal=false){
         glow(c,x,y,23*k,'#ffbd4ea6');
         letter(c,x,y+sin(t*3+e.id),k*1.78,2);
         for(let i=0;i<4;i++)star(c,x+cos(t*2+i*1.57)*18*k,y+sin(t*2+i*1.57)*15*k,'#fff5ac');
-      }else{
-        const bob=sin(t*4+e.id);
-        foam(c,x,y,16*k,t,1,false);
-        if(e.big)giant(c,x,y+bob*1.5,k,t+e.id);
-        else monster(c,x,y+2*k+bob*1.5,k*1.25,t+e.id);
-      }
+      }else enemy(c,x,waterY,k,t,e,run);
     }
     if(run.sign&&!run.sign.hidden&&run.next){
-      const dx=run.next.at-cart;
+      const dx=run.remaining();
       run.sign.style.left=clamp((x0+dx*speed)/w*100,23,77)+'%';
-      run.sign.style.top=(waterY-k*(run.next.big?68:43))/h*100+'%';
+      run.sign.style.top=(waterY-k*labelHeight(run.next.kind))/h*100+'%';
     }
-    const above=run.airborne;
+    const above=run.height>0;
     // Inactive letter trail on the left, always behind the craft.
     for(let j=1;j<=14;j++){
       const age=(j%14)/14;
@@ -171,28 +172,34 @@ export function ocean(c,w,h,p,run,rest=false,rehearsal=false){
       box(c,(j%3?'#ffd56e':'#fff1ba')+(j<8?'c7':'61'),x0-(32+37*age)*k,y,2-age,2-age);
     }
     oval(c,'#0b104980',x0,waterY+4,k*26,3);
-    if(!above)foam(c,x0-21*k,waterY+1,30*k,t,k);
-    const tilt=above?Math.min(.33,.59*(run.air/airtime-p.apex/100)):.04*sin(t*3.7);
+    if(!above&&!depth)foam(c,x0-21*k,waterY+1,(30+12*abs(run.velocity/run.rate))*k,t,k);
+    const tilt=above?Math.min(.33,.59*(run.air/airtime-p.apex/100)):.04*sin(t*3.7)-run.velocity/run.rate*.12;
+    if(depth||run.dashing)wake(c,x0,head,waterY,k,t,run);
     if(run.spell){
       const r=54*k*Math.min(1,(castTime(p)-run.spell)*5,run.spell*5);
       spell(c,x0,head-12*k,r,t,p);
     }
-    if(!run.flash||run.flash<.12||sin(44*run.flash)<.5)boat(c,x0,head+(above?0:1.3*sin(3.7*t)),k,t,p,tilt);
-    if(!above)foam(c,x0+23*k,waterY+4,21*k,t,k);
+    if(!run.flash||run.flash<.12||sin(44*run.flash)<.5){
+      if(depth>.22)bell(c,x0,head,k,t,p,tilt+.29*(1-depth)*(run.air<airtime/2?1:-1));
+      else boat(c,x0,head+(above?0:1.3*sin(3.7*t)),k,t,p,tilt);
+    }
+    if(!above&&!depth)foam(c,x0+23*k,waterY+4,21*k,t,k,false);
     for(const e of run.fx||[]){
       const a=clamp((cart-e.at)/.77,0,1);
       if(a===1)continue;
-      const x=x0+e.x*speed,y=waterY-e.y*k;
+      const x=origin+e.x*k,y=waterY-e.y*k;
       // A transformed subject line becomes an outgoing letter. Collected
       // envelopes drift toward the cabin, including those pulled in by a verb.
       if(e.key==='star'){
         const destX=x+(88*a+24*sin(a*3))*k,destY=y-(105*a+15*sin(a*7))*k;
         c.globalAlpha=1-a**4;
         glow(c,destX,destY,18*k,'#ffc443ab');letter(c,destX,destY,k*1.78);
-      }else if(e.key==='peace'){
+      }else if(e.key==='peace'||e.key==='break'){
         c.globalAlpha=1-a*a;
-        if(e.big)giant(c,x-a*speed*.79,waterY+30*a*k,k,t,true);
-        else monster(c,x-a*speed*.79,y+18*k,k*1.25,t,true);
+        const smash=e.key==='break';
+        if(smash)shards(c,x,y,k,a);
+        const base=e.kind==='s'||e.kind==='c'||e.kind==='b'?waterY:y;
+        beast(c,e.kind,x+(smash?1:-1)*a*speed*.74,base+(30*a-(smash?sin(a*Math.PI)*49:0))*k,k*(1-.42*a),t,true,false);
       }else if(e.key==='rescue'){
         const jump=sin(a*Math.PI);
         const u=x0+k*(16+36*jump),v=waterY-k*(12+54*jump);
@@ -225,13 +232,12 @@ export function ocean(c,w,h,p,run,rest=false,rehearsal=false){
         else box(c,'#ffffa3b3',x,y,2,2);
       }
       const x=x0+reach*.55+12*k,y=waterY+4*k;
-      if(p.course[0]==='s')monster(c,x,y,1.27*k,t);
-      if(p.course[0]==='b')giant(c,x,y,k,t);
       if(p.course[0]==='m')letter(c,x,y-58*k,2.25*k,2);
-      if(p.course[0]==='h')heart(c,x-12*k,y-69*k,Math.max(1,round(3*k)));
+      else if(p.course[0]==='h')heart(c,x-12*k,y-69*k,Math.max(1,round(3*k)));
+      else enemy(c,x,y-4*k,k,t,run.next,run);
     }
     if(run.waiting&&(run.next?.mail||run.next?.heart)){
-      const target=x0+(run.next.at-cart)*speed;
+      const target=x0+run.remaining()*speed;
       const y=waterY-88*k;
       c.beginPath();c.moveTo(target,y);c.lineTo(target-5,y-6);c.lineTo(target+5,y-6);
       c.fillStyle='#fffacf';c.fill();
@@ -241,15 +247,20 @@ export function ocean(c,w,h,p,run,rest=false,rehearsal=false){
 }
 
 function backTo(app,opts){
+  if(opts.practice)return app.show('chart');
   if(opts.original)return app.show('chart',{returning:true});
   if(opts.trial)return app.show('agent',{resume:true});
   if(opts.made)return app.show('edition');
   if(opts.sample)return app.show('home');
   app.show('gift',opts);
 }
-const mLabel=o=>o.original?'Back to my sea':o.trial?'Back to the agent':o.made?'Back to my game':o.sample?'Back to title':'Back to the letter';
+const mLabel=o=>o.practice?'Back to my level':o.original?'Back to my sea':o.trial?'Back to the agent':o.made?'Back to my game':o.sample?'Back to title':'Back to the letter';
 const source=(app,opts)=>opts.original?btn('edit',icon('back')+'My sea','chip')+btn('agent','Try the agent'+icon('next'),'primary small'):opts.made?btn('edit','Edit game','chip'):opts.editable?btn('remix',icon('edit')+'Remix','chip'):'';
 
+function help(step){
+  return step?'The boat waits for your move. Choose Pass to sail quietly.':
+    'Drag or use ← → to steer. Tap to jump. Swipe down to dive.';
+}
 export function gift(app,options){
   const p=build(options.project),sample=options.sample;
   const run=new Crossing(p,{trial:options.trial});
@@ -263,14 +274,14 @@ export function gift(app,options){
       <p>${instructions(p,run.events.length)}</p>
       ${track(p,false,options.trial)}
       <div class="skills">
-        <div>${icon('arrow')}<span><b>Jump</b> <kbd>Space</kbd> · ${p.arc} px${run.events.some(e=>e.heart)?' · Catch hearts to heal':''}</span></div>
+        <div>${icon('arrow')}<span><b>Jump</b> ${p.arc} px <kbd>↑</kbd> &nbsp; <b>Dive</b> <kbd>↓</kbd> &nbsp; <b>Dash</b> <kbd>Z</kbd></span></div>
         ${saves(p)?`<div>${icon('heart')}<span>${cats[p.cat]} can save you ${saves(p)===1?'once':saves(p)+' times'}.</span></div>`:''}
         <div>${icon('sun')}<span><b>${esc(p.word)}</b> <kbd>X</kbd> · ${spells[p.effect].toLowerCase()}</span></div>
       </div>
       <div class="setout">${go(options.trial?'Test draft':'Set sail','sail')}
         ${btn('step','Step mode','chip',`aria-pressed="${!!app.settings.step}"`)}
       </div>
-      <p class="step-hint">${app.settings.step?'The boat waits at each obstacle. Choose a move at your own pace.':'Jump when the button glows. Tap anywhere on the sea.'}</p>
+      <p class="step-hint">${help(app.settings.step)}</p>
     </div>
     <div class="bottom-note">${options.trial?'The agent chose the rules. Test them before you revise.':options.original?'':source(app,options)}</div></div>`;
   paintWaves(p);
@@ -282,26 +293,27 @@ export function gift(app,options){
       app.settings.step=!app.settings.step;
       local('comfort',app.settings);
       b.setAttribute('aria-pressed',app.settings.step);
-      find('.step-hint').textContent=app.settings.step?'The boat waits at each obstacle. Choose a move at your own pace.':'Jump when the button glows. Tap anywhere on the sea.';
+      find('.step-hint').textContent=help(app.settings.step);
     }
   }
   return {background:(c,w,h)=>ocean(c,w,h,p,run,true),act,
     key(k){if(k==='Enter'||k===' '){act('sail');return true}}};
 }
 
-const hint=key=>({
+const hint={
   repair:'Heart restored!',full:'Full health',drift:'Heart passed',
-  hit:'Ouch!',star:'Returned to sender!',peace:'Safe passage',catch:'Letter caught',
-  skip:'Left unread',safe:'Clear!',spell:'',jump:'',pass:'',land:''
-})[key];
+  star:'Returned to sender!',peace:'Safe passage',catch:'Letter caught',skip:'Left unread'
+};
+
 export function voyage(app,opts){
-  const p=build(opts.project);
+  const p=opts.practice?opts.project:build(opts.project);
   const run=new Crossing(p,{trial:opts.trial,step:!!app.settings.step,emit});
   run.fx=[];
   run.events.forEach(e=>e.subject=subjectLine(p,e.id));
   let textTime=0,ending=0,paused=false,at=0,keysReady=false;
   app.bar('',ico('pause','pause','Pause game'));
   find('#bar .brand').outerHTML=`<div role="img" class="lives" aria-label="3 lives">${icon('heart').repeat(3)}</div>`;
+  const control=(id,symbol,label,k,cls='secondary')=>btn(id,icon(symbol)+label+' <kbd>'+k+'</kbd>',cls);
   app.view.innerHTML=`<h1 class="sr">Cross the Unread Sea</h1>
     ${track(p,false,opts.trial)}
     <div class="course" role="progressbar" aria-label="Distance across the sea" aria-valuenow="0"><span id="distance"></span></div>
@@ -310,140 +322,176 @@ export function voyage(app,opts){
     <div class="notice" aria-live="polite"></div>
     <div class="turnPrompt" hidden></div>
     <div class="subject" hidden></div>
-    <div class="helm">
-      ${btn('jump',icon('arrow')+'Jump <kbd>Space</kbd>','primary')}
-      ${btn('pass','Pass <kbd>↓</kbd>','secondary','hidden')}
+    <div class="helm" role="group" aria-label="Boat controls">
+      ${control('jump','arrow','Jump','↑','primary')}
+      ${control('dive','dive','Dive','↓')}
+      ${control('dash','dash','Dash','Z')}
+      ${control('pass','coast','Pass','V')}
       ${btn('spell',`<canvas width="48" height="48" aria-hidden="true"></canvas><span>${esc(p.word)}</span><kbd>X</kbd><i></i>`,'secondary')}
     </div>
     <div class="sr" role="status" id="event-cue"></div>`;
   paintWaves(p);
-  const power=find('[data-act=spell]'),jump=find('[data-act=jump]'),pass=find('[data-act=pass]');
+  const buttons=Object.fromEntries(all('.helm button').map(b=>[b.dataset.act,b]));
+  const {spell:power,jump,dive,dash,pass}=buttons;
   const turn=find('.turnPrompt'),msg=find('.notice'),subject=find('.subject');
+  const eventCue=find('#event-cue'),countdown=find('kbd',power);
+  const distance=find('#distance');
+  power.hidden=!!p.noPower;pass.hidden=!run.step;
   seal(find('canvas',power).getContext('2d'),24,24,21,p,'#ffdf87');
+  const input=helm(app.view,run,act,()=>{
+    const canvas=app.world;
+    const {k}=geometry(p,canvas.width,canvas.height);
+    return canvas.clientWidth/canvas.width*k;
+  });
   run.sign=subject;
-  function say(value){
+  function say(value,seconds=1.06){
     if(!value)return;
-    msg.textContent=value;msg.classList.add('shown');textTime=run.time+1.15;
+    turn.hidden=true;
+    msg.textContent=value;msg.classList.add('shown');textTime=run.time+seconds;
   }
   function update(){
     find('.rescues').textContent=run.rescues?cats[p.cat]+' × '+run.rescues:'';
     const label=p.goal===1?'Unread':p.goal===2?'Inbox':'Letters';
-    const obj=p.goal===0?'Reach '+shores[p.shore]:p.goal===1?'Let three pass':'Catch every letter';
+    const obj=p.goal===0?opts.practice?'Reach shore':'Reach '+shores[p.shore]:p.goal===1?'Let three pass':'Catch every letter';
     find('.objective').innerHTML=`<b>${obj}</b>`+(run.max?`<span>${label} &nbsp;${p.goal===1?run.unread:run.caught} / ${run.max}</span>`:'');
     const lives=find('.lives');
     lives.setAttribute('aria-label',run.life+(run.life===1?' life':' lives'));
     Array.from(lives.children).forEach((heart,i)=>heart.classList.toggle('spent',i>=run.life));
   }
   update();
+  const names={jump:'Jump',dive:'Dive',dash:'Dash',spell:p.word,pass:'Pass'};
+  const ahead=e=>(e.mail?'Envelope':pieceName(e.kind))+' ahead';
   function emit(key,e){
     if(key==='end'){
       ending=at+.64;return;
     }
     if(key==='offer'){
-      const label=e.mail?'Envelope ahead':e.heart?'Heart ahead':e.big?'Giant ahead':'Monster ahead';
-      turn.textContent=label+' · Your move';turn.hidden=false;pass.hidden=false;
-      find('#event-cue').textContent=label+(e.subject?'. '+e.subject+'. ':'. ')+
-        (run.cool?'Jump or pass.':'Jump, '+p.word+' or pass.');
+      const move=names[moveFor(run,e)]||'Jump too low';
+      const label=ahead(e);
+      turn.textContent=label+' · '+(app.settings.hints?move:'Your move');turn.hidden=false;
+      eventCue.textContent=label+(e.subject?'. '+e.subject+'. ':'. ')+
+        (app.settings.hints?move+'. ':'')+'Jump, dive, dash, '+(run.cool||p.noPower?'':p.word+' or ')+'pass.';
       msg.classList.remove('shown');
       return;
     }
     if(e){
-      update();
-      particles(run,key,e);scoreWave(p,e);
+      update();particles(run,key,e);scoreWave(p,e);
     }
     const effect={repair:'catch',full:'catch',drift:'tap',hit:'splash',rescue:'catch',skip:'tap',safe:'tap',pass:'tap',star:'catch',peace:'spell'};
     app.fx(effect[key]||key);
-    if(key==='safe'&&e.big)say('Giant cleared!');
-    else if(key==='spell')say(p.word+'!');
-    else if(key==='hit'&&e.big&&run.airborne)say('The giant caught you!');
+    if(key==='safe'||key==='break')say(safeText[e.kind]);
+    else if(key==='spell')say(p.word+'!',.5);
+    else if(key==='hit')say('−1 ♥ · '+hitText[e.kind],1.2);
     else if(key==='rescue')say(cats[p.cat]+' saves you!');
-    else say(hint(key));
+    else say(hint[key]);
   }
-  function action(key){
+  function act(key){
+    if(key==='pause'){pause();return}
     if(!keysReady||paused||run.done||run.step&&!run.waiting)return;
-    if(!run.action(key))return;
-    turn.hidden=pass.hidden=true;
+    if(buttons[key]&&run.action(key)){
+      turn.hidden=true;
+      cues();
+    }
   }
   function pause(){
     if(paused||run.done)return;
-    paused=true;
-    app.dialog('Paused',`<p>${instructions(p,run.events.length)}</p><p><strong>${esc(p.word)}</strong> · ${spells[p.effect]} for ${castTime(p).toFixed(1)} seconds. Recharges in six seconds.</p>
+    paused=true;input.clear();
+    app.dialog('Paused',`<p>${instructions(p,run.events.length)}</p>
+      <p>${help(run.step)}</p>
+      <p>Jump over squid. Dive under rays. Dash through crabs. Let puffers sleep. Jump low bolts and dive under high ones. A giant needs a high jump or a shield.</p>
+      ${power.hidden?'':`<p><strong>${esc(p.word)}</strong> · ${spells[p.effect]} for ${castTime(p).toFixed(1)} seconds. Recharges in six seconds.</p>`}
       <div class="stack">${btn('continue','Resume','primary')}
       ${btn('step',run.step?'Switch to real time':'Switch to step mode','chip')}
+      ${btn('hints',app.settings.hints?'Hide move hints':'Show move hints','chip')}
       ${btn('retry','Restart crossing','chip')}${btn('exit',mLabel(opts),'chip')}</div>`,key=>{
       find('#panel').close();
       if(key==='step'){
-        app.settings.step=!run.step;
-        local('comfort',app.settings);run.step=app.settings.step;
-        if(!run.step)run.waiting=false;
-        turn.hidden=pass.hidden=true;
+        app.settings.step=!run.step;run.setStep(app.settings.step);
+        turn.hidden=true;pass.hidden=!run.step;
+      }
+      if(key==='hints'){
+        app.settings.hints=!app.settings.hints;
+        if(run.waiting)emit('offer',run.next);
+      }
+      if(key==='step'||key==='hints'){
+        local('comfort',app.settings);
+        cues();
       }
       if(key==='exit')backTo(app,opts);
       if(key==='retry')app.show('voyage',opts);
     });
     find('#panel').addEventListener('close',()=>{paused=false},{once:true});
   }
-  // Pointer down is the input edge. Waiting for click costs part of a
-  // jump on touchscreens. Click alone still works for assistive devices.
-  function press(e){
-    if(e.button!==0||!e.isPrimary)return;
-    e.preventDefault();
-    const k=e.target.closest('button')?.dataset.act||'jump';
-    if(k!=='pause')action(k);
-  }
-  app.view.addEventListener('pointerdown',press);
-  function act(key){
-    if(key==='pause')pause();
-    else if(key==='jump'||key==='pass'||key==='spell')action(key);
-  }
-  function key(k,e){
-    const cmd={ArrowUp:'jump',w:'jump',' ':'jump',x:'spell',e:'spell',ArrowDown:'pass',p:'pause',Escape:'pause'}[k.length===1?k.toLowerCase():k];
-    if(!cmd)return;
-    if(!e.repeat)act(cmd);
-    return true;
-  }
-  const distance=find('#distance');
-  function tick(t,dt){
-    at=t;if(t<.18)return;
-    keysReady=true;
-    if(ending&&t>ending){
-      ending=Infinity;
-      if(opts.trial)app.show('inspect',{report:{miss:run.firstMiss,hits:run.hits,caught:run.caught,max:run.max}});
-      else{
-        const trouble=run.life?run.events.find(e=>e.out===(p.goal===1?'caught':'unread')):
-          run.events.findLast(e=>e.out==='hit');
-        const tally={unread:run.unread,caught:run.caught,life:run.life,
-          saves:saves(p)-run.rescues,wave:trouble?.id,uses:run.uses};
-        if(!run.win)tally.results=run.events;
-        app.show(run.win?'letter':'lost',{...opts,tally});
-      }
+  function finish(){
+    if(opts.trial){
+      app.show('inspect',{report:{miss:run.firstMiss,hits:run.hits,caught:run.caught,max:run.max}});
       return;
     }
+    const trouble=run.life?run.events.find(e=>e.out===(p.goal===1?'caught':'unread')):
+      run.events.findLast(e=>e.out==='hit');
+    const tally={unread:run.unread,caught:run.caught,life:run.life,win:run.win,
+      saves:saves(p)-run.rescues,wave:run.win?undefined:trouble?.id,uses:run.uses};
+    const review=!run.win||opts.practice;
+    if(review)tally.results=run.events;
+    app.show(review?'lost':'letter',{...opts,tally});
+  }
+  function cues(){
+    const next=run.next,remaining=run.remaining();
+    subject.hidden=!next?.subject||remaining>1.78||remaining<.43;
+    if(!subject.hidden&&subject.textContent!==next.subject)subject.textContent=next.subject;
+    const move=moveFor(run),timing=run.cue;
+    const close=timing<.25&&timing>-.14;
+    if(!run.step){
+      const first=app.settings.hints&&run.time<1.28&&Math.abs(run.helm)<3&&!run.vertical&&!run.dashing;
+      const moving=move==='jump'?run.airborne:move==='dive'?run.diving:move==='dash'&&run.dashing;
+      const show=app.settings.hints&&!!next&&!moving&&(remaining<1.64||close)&&remaining>.36&&
+        (timing>-.14||move==='pass');
+      // Read the creature first. Give the move with the button flash, so
+      // acting on the prompt doesn't send the boat up a second too early.
+      const now=show&&(close||move==='pass'||!move);
+      if(now&&run.time>=textTime-.7){
+        textTime=0;msg.classList.remove('shown');
+      }
+      turn.hidden=run.time<textTime||!(first||show);
+      if(!turn.hidden){
+        const action=move==='pass'?'Coast':names[move]||'Jump too low';
+        const text=first?'Drag or use ← → to steer':
+          now?pieceName(next.kind)+' · '+action:ahead(next);
+        if(turn.textContent!==text){turn.textContent=text;eventCue.textContent=text}
+      }
+    }
+    const ready=app.settings.hints&&(run.waiting||!run.step&&close&&move!=='pass')?move:'';
+    const busy=run.done||run.step&&!run.waiting;
+    jump.disabled=busy||run.airborne;
+    dive.disabled=busy||run.diving;
+    dash.disabled=busy||run.dashing;
+    pass.disabled=busy;
+    power.disabled=busy||!!run.cool;
+    for(const [key,button] of Object.entries(buttons)){
+      button.classList.toggle('ready',!button.disabled&&key===ready);
+    }
+    power.querySelector('i').style.transform=`scaleX(${1-run.cool/recharge})`;
+    const count=run.cool?Math.ceil(run.cool)+'s':'X';
+    if(countdown.textContent!==count)countdown.textContent=count;
+  }
+  function tick(t,dt){
+    at=t;
+    if(t<.18)return;
+    keysReady=true;
+    if(ending&&t>ending){ending=Infinity;finish();return}
     if(!run.done&&!paused)run.tick(dt);
     markWave(run.next?.id);
-    const next=run.next,remaining=next?next.at-run.time:Infinity;
-    subject.hidden=!next?.subject||remaining>1.78||remaining<.46;
-    if(!subject.hidden&&subject.textContent!==next.subject)subject.textContent=next.subject;
-    const cue=remaining-run.lead;
-    const passMail=next?.mail&&p.goal===1&&run.unread<3;
-    jump.classList.toggle('ready',!run.step&&!passMail&&cue<.26&&cue>-.12);
-    const percent=run.time/run.duration*100;
+    if(run.time>=textTime)msg.classList.remove('shown');
+    cues();
+    const percent=clamp(run.progress/run.duration*100,0,100);
     distance.style.width=percent+'%';
     const progress=distance.parentElement;
     if(progress.getAttribute('aria-valuenow')!==String(Math.floor(percent))){
       progress.setAttribute('aria-valuenow',Math.floor(percent));
     }
-    jump.disabled=run.airborne||run.done||(run.step&&!run.waiting);
-    power.disabled=!!run.cool||run.done||(run.step&&!run.waiting);
-    power.querySelector('i').style.transform=`scaleX(${1-run.cool/recharge})`;
-    const count=run.cool?Math.ceil(run.cool)+'s':'X';
-    if(power.querySelector('kbd').textContent!==count)power.querySelector('kbd').textContent=count;
-    if(run.time>textTime)msg.classList.remove('shown');
   }
-  return {background:(c,w,h)=>ocean(c,w,h,p,run),tick,act,key,fast:true,hide:pause,
-    leave(){app.view.removeEventListener('pointerdown',press)}};
+  return {background:(c,w,h)=>ocean(c,w,h,p,run),tick,act,key:input.key,fast:true,hide:pause,leave:input.leave};
 }
-
 
 function destination(c,w,h,p){
   const portrait=w/h<1.05,k=Math.min(1.24,w/370,h/244);
@@ -462,18 +510,23 @@ function destination(c,w,h,p){
   };
 }
 export function lost(app,opts){
-  const p=build(opts.project);
-  const wave=opts.tally.wave;
+  const p=opts.practice?opts.project:build(opts.project);
+  const {wave,win,caught,unread}=opts.tally;
   const cause=!opts.tally.life?'Wave '+(wave+1)+' took your last heart.':
     p.goal===1?'Only '+opts.tally.unread+' left unread.':'You missed '+opts.tally.unread+(opts.tally.unread===1?' letter.':' letters.');
-  const revise=(opts.made||opts.original)&&wave!=null;
+  const author=opts.made||opts.original||opts.practice;
+  const revise=author&&wave!=null;
+  const total=caught+unread;
+  const summary=(total?caught+' caught · '+unread+' unread. ':'')+'Pick a wave to edit it.';
   app.bar('',app.watch());
   app.view.innerHTML=`<div class="voyage-intro">
     <div class="brief">
-      <div class="kicker">Back at the dock</div><h1>Another tide?</h1>
-      <p>${cause} ${instructions(p)}</p>
-      ${track(p,false)}
-      <div class="setout">${go('Try again','retry')}${btn('paced','Play at my pace','secondary')}</div>
+      <div class="kicker">${opts.practice?'Level test · '+p.course.length+' waves':'Back at the dock'}</div>
+      <h1>${win?'Made it!':'Another tide?'}</h1>
+      <p>${win?summary:cause+' '+instructions(p)}</p>
+      ${track(p,author)}
+      <div class="setout">${win?go(app.save.next?'Keep making':'Make a shield','workshop')+btn('retry','Sail again','secondary'):
+        go('Try again','retry')+btn('paced','Play at my pace','secondary')}</div>
       <div class="retryRow">${revise?btn('repair',icon('edit')+'Edit wave '+(wave+1),'chip'):''}${btn('exit',icon('back')+mLabel(opts),'chip')}${opts.made||opts.original?'':source(app,opts)}</div>
     </div></div>`;
   paintWaves(p);
@@ -481,6 +534,8 @@ export function lost(app,opts){
   markWave(wave);
   return {background:(c,w,h)=>destination(c,w,h,p),act(key){
     if(key==='repair')app.show('chart',{wave});
+    if(author&&key.startsWith('wave'))app.show('chart',{wave:Number(key.slice(4))});
+    if(key==='workshop'&&opts.practice)app.show('tool',{i:app.save.next});
     if(key==='exit'||key==='edit')backTo(app,opts);
     if(key==='remix')app.start(opts.project,true);
     if(key==='paced'){app.settings.step=true;local('comfort',app.settings)}

@@ -4,7 +4,7 @@ import {box,canvas,glow,rng,sin,cos,star,wash,floor} from './art.js';
 import {logo,hypercard,flash} from './early.js';
 import {adventure,inform} from './worlds.js';
 import {twine,bitsy} from './stories.js';
-import {field,rehearsal} from './testbed.js';
+import {field,rehearsal,testWave} from './testbed.js';
 
 const lessons=[logo,hypercard,flash,adventure,inform,twine,bitsy];
 const colors=[
@@ -75,13 +75,7 @@ export function tool(app,{i,returnTo}){
   function reset(){
     if(!panel)return;
     const game=workInProgress(p,reached,i);
-    // Keep the same obstacle (and its author's words) in view as each
-    // new mechanic arrives. Only move if a tool needs a different target.
-    let n=focus?app.wave:panel.wave;
-    const target=i===2&&game.course.includes('b')?/b/:i===4&&p.effect===2?/m/:
-      (i===0||i===2||i===3||i===4)?/[sb]/:null;
-    if(focus&&target&&!target.test(game.course[n])&&game.course.search(target)>=0)n=game.course.search(target);
-    panel.ready(game,n);
+    panel.ready(game,focus?testWave(game,i,app.wave):panel.wave);
     focus=false;
   }
   const ui={
@@ -111,7 +105,8 @@ export function tool(app,{i,returnTo}){
       if(!testing)reset();
     },
     refocus(){focus=true},
-    tryMove(move){panel.play(move)}
+    tryMove(move){panel.play(move)},
+    testRescue(){panel.testRescue()}
   };
   editor=lessons[i](ui);
   function act(key,button){

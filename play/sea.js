@@ -24,7 +24,7 @@ const ink='#201339';
 // Draw the model once in its own integer coordinate system. Transform the
 // whole sprite so neighbouring pixels share edges as a vessel rolls.
 const surfaces=new Map();
-function stamp(c,shape,w,h,x0,y0,x,y,k,angle,paint){
+export function stamp(c,shape,w,h,x0,y0,x,y,k,angle,paint){
   if(!surfaces.has(shape))surfaces.set(shape,canvas(w,h));
   const local=surfaces.get(shape);
   local.clearRect(0,0,w,h);

@@ -29,6 +29,9 @@ const shapes={
   heart:'<path fill="#ff527a" stroke="none" d="M2 7h2V5h6v2h4V5h6v2h2v7h-2v2h-2v2h-2v2h-3v2h-2v-2H8v-2H6v-2H4v-2H2Z"/><path fill="#ff8b6e" stroke="none" d="M2 8h2V5h6v2h4V5h6v2h2v5H2z"/><path d="M5 10V8h3" stroke="#fff6af"/>',
   full:'<path d="M4 9V4h5m6 0h5v5m0 6v5h-5m-6 0H4v-5"/>',
   arrow:'<path d="m7 10 5-5 5 5M7 17l5-5 5 5"/>',
+  dive:'<path d="m6 6 6 6 6-6M3 17q2 3 5 0 2 3 5 0 2 3 5 0 2 3 4 0"/>',
+  dash:'<path d="m9 5 7 7-7 7m7-14 6 7-6 7M2 9h4M1 15h5"/>',
+  coast:'<path d="M3 9h18M3 15q2 3 5 0 2 3 5 0 2 3 5 0 2 3 4 0"/>',
   mail:'<rect x="2" y="5" width="20" height="14" rx="2"/><path d="m3 6 9 7 9-7"/>',
 };
 export function icon(key){
@@ -99,7 +102,7 @@ export function effects(){
     if(!enabled||!audio||!noise)return;
     const [freq,to,len,volume,rough]=({
       tap:[780,315,.058,.047,0],stamp:[181,48,.19,.20,0],draw:[820,2600,.085,.045,1],
-      catch:[1130,1950,.13,.06,0],jump:[150,660,.23,.06,0],land:[905,190,.22,.09,1],
+      catch:[1130,1950,.13,.06,0],jump:[150,660,.23,.06,0],dive:[900,115,.36,.055,0],dash:[180,3650,.32,.17,1],break:[3980,380,.33,.22,1],land:[905,190,.22,.09,1],
       spell:[2660,290,.65,.11,1],splash:[3700,128,.54,.2,1],turn:[300,4900,.27,.09,1]
     })[key]||[660,550,.08,.04,0];
     const at=audio.currentTime,vol=audio.createGain();

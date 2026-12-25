@@ -1,7 +1,7 @@
 // Run with "node tools/check-crossing.mjs". No DOM or clock mocks needed.
 import assert from 'node:assert/strict';
-import {Crossing,airtime,bounds,height,probe,castTime,canCross,waves} from '../play/crossing.js';
-import {allTools,build,copy,decode,encode,example,fields,stock,validate,subject,legacyCourse,agentCourse,starterCourse,saves,validGoal} from '../play/project.js';
+import {Crossing,moveFor,helmMin,helmMax,airtime,bounds,height,probe,castTime,canCross,waves} from '../play/crossing.js';
+import {allTools,build,copy,decode,encode,example,fields,stock,validate,subject,legacyCourse,agentCourse,starterCourse,sample,saves,validGoal} from '../play/project.js';
 
 function solve(p,policy,extra={}){
   const run=new Crossing(p,{step:true,...extra});
@@ -89,22 +89,85 @@ const solo={...example,kept:119,arc:58,apex:45};
 assert.deepEqual(waves(solo).map(e=>e.kind).join(''),starterCourse);
 assert.equal(tryOne(solo,0,'jump').events[0].out,'passed');
 assert.equal(tryOne(solo,1,'jump').events[0].out,'caught');
-assert.equal(tryOne(solo,3,'jump').events[0].out,'hit');
-assert.equal(tryOne({...solo,arc:82},3,'jump').events[0].out,'passed');
+const giant={...solo,course:'smrbmchmp'};
+assert.equal(tryOne(giant,3,'jump').events[0].out,'hit');
+assert.equal(tryOne({...giant,arc:82},3,'jump').events[0].out,'passed');
 assert.equal(tryOne(solo,6,'jump').events[0].out,'repair');
 assert.equal(tryOne(solo,6,'pass').events[0].out,'drift');
 assert.equal(tryOne(solo,3,'spell').events[0].out,'star');
 assert.equal(tryOne({...solo,effect:1},3,'spell').events[0].out,'peace');
 assert.equal(tryOne({...solo,effect:2},1,'spell').events[0].out,'caught');
 assert.equal(tryOne({...solo,effect:2},3,'spell').events[0].out,'hit');
+const actions=['jump','dive','dash','pass'];
+const outcomes={
+  s:['passed','hit','hit','hit'],b:['hit','hit','hit','hit'],
+  r:['hit','passed','hit','hit'],c:['hit','hit','broken','hit'],
+  p:['hit','hit','hit','passed'],e:['passed','hit','hit','hit'],E:['hit','passed','hit','hit']
+};
 for(const shore of [0,1,2]){
-  const run=solve({...solo,shore},every);
-  assert(run.win);
+  // The same moves should have the same consequences at every port,
+  // whether tried in isolation or against the entire authored sequence.
+  const route={...solo,shore};
+  const moves=['jump','jump','dive','dive','jump','dash','jump','jump','pass'];
+  const run=solve(route,(_,e)=>moves[e.id]);
+  assert(run.win&&!run.hits,'The starter can be sailed cleanly before making the shield');
   for(const e of run.events){
-    const single=tryOne({...solo,shore},e.id,'jump');
-    assert.equal(e.out,single.events[0].out);
+    // A single heart rehearsal deliberately starts with a damaged boat.
+    const isolated=tryOne(route,e.id,moves[e.id]).events[0].out;
+    if(e.heart){assert.equal(isolated,'repair');assert.equal(e.out,'full')}
+    else assert.equal(e.out,isolated);
+  }
+  for(const [kind,expected] of Object.entries(outcomes)){
+    const p={...route,course:kind+'mh'};
+    assert.deepEqual(actions.map(a=>tryOne(p,0,a).events[0].out),expected,kind);
+    assert.equal(tryOne(p,0,'spell').events[0].out,'star');
+    assert.equal(tryOne({...p,effect:1},0,'spell').events[0].out,'peace');
+    for(const hull of [true,false]){
+      const course=kind.repeat(12);
+      const all=solve({...p,course,arc:99,hull},moveFor);
+      assert(all.win&&!all.hits,kind+' at '+shore);
+    }
+  }
+  for(const goal of [0,1,2]){
+    const good=solve({...sample,shore,goal,kept:119},moveFor);
+    assert(good.win&&!good.hits);
   }
 }
+assert(!solve(solo,every).win,'Jumping at every creature should fail');
+assert(solve({...solo,course:'smsbmshms'},every).win,'Former nine-wave links still play');
+// Moving forward puts the same squid in reach sooner. A well-timed
+// change of direction in mid-jump can slip beneath a ray.
+function steer(direction,when){
+  const run=new Crossing({...solo,course:'smm'});
+  run.steer(direction);run.tick(when);run.steer(0);
+  assert(run.action('jump'));run.tick(1.84);return run;
+}
+assert.equal(steer(0,2.16).events[0].out,'passed');
+assert.equal(steer(1,2.16).events[0].out,'hit');
+const early=steer(1,1.14);
+assert.equal(early.helm,helmMax);assert.equal(early.events[0].out,'passed');
+assert.equal(steer(-1,2.35).helm,helmMin);
+const steerTouch=new Crossing({...solo,course:'rrr'});
+steerTouch.steerTo(97);steerTouch.tick(1.5);
+assert(Math.abs(steerTouch.helm-97)<.1);
+steerTouch.steerTo(-555);steerTouch.tick(1.4);assert.equal(steerTouch.helm,helmMin);
+const dodge=new Crossing({...solo,course:'rcm'});
+dodge.tick(1.8);dodge.action('jump');dodge.tick(.34);
+assert(dodge.airborne&&dodge.height>0&&dodge.action('dive'));
+dodge.tick(.32);assert(dodge.diving&&dodge.height<0);
+dodge.setStep(true);dodge.tick(4);
+assert.equal(dodge.events[0].out,'passed');
+assert(dodge.waiting&&dodge.next.kind==='c'&&!dodge.vertical);
+assert(dodge.action('dash'));dodge.tick(.31);assert(dodge.offset>40);
+dodge.tick(4);assert(dodge.waiting&&dodge.events[1].out==='broken');
+dodge.setStep(false);dodge.tick(9);assert(dodge.done&&dodge.win);
+for(const n of [3,7,9,11,12,15]){
+  const course='Erpcbmsehsmpcrb'.slice(0,n);
+  const p={...solo,course,messages:['Your words','','Keep this']};
+  assert.equal(decode(encode(p)).project.course,course);
+  assert.equal(subject(decode(encode(p)).project,2),'Keep this');
+}
+
 const easy={...solo,course:'bbhbmmmmm',effect:2};
 const hard={...easy,course:'bbbhmmmmm'};
 assert(solve(easy,every).win&&!solve(hard,every).win);
@@ -166,9 +229,9 @@ assert.throws(()=>decode('x'.repeat(10001)));
 assert.throws(()=>decode('broken'));
 assert.equal(validate({pixels:[example.pixels]}).pixels,example.pixels);
 assert.deepEqual(validate({apex:-2,hull:null,to:{},word:{},pixels:'bad'}),{...classic,walk:[]});
-for(const bad of ['zzzzzzzzz','msmsm','bad',{},[],false,undefined]){
+for(const bad of ['zzzzzzzzz','ms','ms'.repeat(7),'s'.repeat(13),'bad',{},[],false,undefined]){
   assert.equal(validate({course:bad}).course,legacyCourse);
 }
 const v1=copy(classic);delete v1.course;delete v1.ownSea;
 assert.deepEqual(decode(Buffer.from(JSON.stringify([1,1,v1])).toString('base64url')).project,classic);
-console.log(count+' jump and collision pairs, authored waves, three goals, spells, saves, port speeds, old links and 512 gift variants passed.');
+console.log(count+' jump and collision pairs, steering, dive reversals, six enemies, authored waves, three goals, spells, saves, port speeds, old links and 512 gift variants passed.');

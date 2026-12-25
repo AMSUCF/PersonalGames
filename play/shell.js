@@ -57,7 +57,7 @@ function loadGift(){
 }
 
 export function run(routes){
-  let save=window.playOnly?null:read(),screen={},section,config,scene,elapsed=0,last=0,revisions=[],settings={step:local('comfort')?.step===true};
+  let save=window.playOnly?null:read(),screen={},section,config,scene,elapsed=0,last=0,revisions=[],settings={step:local('comfort')?.step===true,hints:local('comfort')?.hints!==false};
   const look={x:0,y:0},aim={x:0,y:0};
   const app={
     view,world,dialog,announce,watch,settings,wave:save?.wave||0,
@@ -115,6 +115,7 @@ export function run(routes){
   };
   function about(){
     dialog('Reply Tomorrow',`<p>A playable essay by <strong>Anastasia Salter</strong>, University of Central Florida, for MLA 2027.</p>
+      <p>Salter made <cite>The Unread Sea</cite>, the original inbox game, during the <a href="https://anastasiasalter.net/unmaking/workshop/" target="_blank" rel="noopener">critical making workshop</a> she and Emily K. Johnson led at the University of Virginia.</p>
       <p>What gives a game a creative voice of one? Make a crossing for someone you know. Seven tools will shape it. The eighth can swallow them all.</p>
       <p>These are tiny interpretations of the tools. The coding agent is a local simulation. Nothing you write is sent to an AI service.</p>
       <p class="muted">Made with a coding agent. Artwork drawn in code. Pixelify Sans and Silkscreen are used under the SIL Open Font License.</p>

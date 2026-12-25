@@ -10,11 +10,24 @@ An **eight-minute** Three.js film for MLA 2027. A pixel heart passes through Log
 
 ## Play Reply Tomorrow
 
+Anastasia Salter made *The Unread Sea*, the original inbox game, during [Critical Making: Grammars, Hypertext, and Play in the Age of AI](https://anastasiasalter.net/unmaking/workshop/), a workshop she and Emily K. Johnson led at the University of Virginia. *Reply Tomorrow* invites you to make your own version for someone you know.
+
 [Open the playable essay](https://anastasiasalter.net/PersonalGames/play.html) or choose **Play game** above the film. The film pauses and keeps its place. Press **G** in the film to put the [game QR code](images/play-qr.svg) on the projector. This is separate from the speaker's **Phone notes** code.
 
-**Make & play** opens a nine-wave level editor. Press **Jump** to clear the first squid. Swap in a giant and try the same jump. Click the pencil in a monster's speech bubble to write the message chasing the boat. A heart restores a lost life. Letters can be collected or left unread, depending on the goal you set.
+Choose **Play sample** to meet all six enemies on a twelve-wave crossing. **Make & play** opens your own level with nine waves. Press **Play level** to take the helm immediately, or **Play all** to test the waves one move at a time. Select a result tile to revise that wave.
 
-Use **Play all** to try the entire sequence at your own pace. Each tile records what happened on that wave. Select a tile to go straight back to editing it. If your crossing fails, **Edit wave** returns you to the heart or letter that decided it. **Play sample** on the title screen takes you straight to a finished crossing.
+Try a jump over the first squid. Swap in a giant and try that same jump. Give a monster a subject line with the pencil in its speech bubble. Drag a creature onto a wave to replace it. Drag that tile to another position or use **←** and **→** above the palette to move the monster and its words together. **+** and **−** change the length of a level from three to twelve waves. Older links keep their original courses, including the fifteen-wave version.
+
+| At sea | How to get past it |
+|---|---|
+| Squid | Jump over its tentacles. |
+| Giant | Build a shield in Logo or raise the jump in Flash. |
+| Ray | Dive as it swoops. Your boat folds into a submarine. |
+| Crab | Dash through its guard to crack the shell. |
+| Puffer | Coast without jumping, diving, dashing or casting. In step mode, choose **Pass**. |
+| Eel | Jump a low bolt or dive under a high one. Select the eel and tap **Bolt** to change its aim. |
+
+Jump for a heart to restore a life. A letter can be a prize or something you need to leave unread. The goal is yours to set. **Make a shield** takes your level into the first of seven workshops.
 
 | Tool | What changes at sea |
 |---|---|
@@ -33,7 +46,11 @@ Each completed workshop saves in this browser when local storage is available. C
 
 The agent is a local simulation. The collision test uses the same rule that costs a life at sea. If you took a hit in the draft, **Your hit** replays the positions from that moment. To return to the last act, choose **Replay the agent sequence** in the finished game’s menu.
 
-**At sea**, tap the water or press **Space** to jump. Press **X** or choose your verb to use it. **P** or **Escape** pauses. **Step mode** waits at every encounter. Jump for mail, jump over monsters, or press **↓** to let something pass. Letting three letters go can be a victory. In the workshops, use Tab and Enter to operate the controls. The arrow keys move the Flash keyframe and the character in Bitsy. In the drawing grid, use the arrows and Space to paint.
+### Take the helm
+
+Drag the sea left or right, or hold **← / →** or **A / D**. Moving forward meets the next wave sooner. Pulling back buys time. Release to hold your position. Tap the water, swipe up, or press **Space**, **↑** or **W** to jump. Swipe down or press **↓** or **S** to dive. You can switch between the two in midair. **Z** or **Shift** dashes. **X** casts your spell.
+
+**P** or **Escape** pauses. From there you can hide move hints or switch to **Step mode**, which waits at every wave. Choose a move or press **V** to pass quietly. In the workshops, use Tab and Enter to operate the controls. Arrow keys move the Flash keyframe and the character in Bitsy. In the drawing grid, use the arrows and Space to paint.
 
 ### Give someone a game
 
@@ -104,7 +121,7 @@ node tools/check-reader.cjs Phone-Notes.html
 
 The third argument to `tools/offline.py` embeds the game in the screening file. Omit it for a link to the published version. The optional sample from `tools/game.cjs` is a ready-to-play example that can also be imported into Twine.
 
-With the HTTP server running, use `node tools/check-game.cjs Reply-Tomorrow.html` to test changing a wave, rehearsing it, playing the original crossing and the agent’s draft, undoing an edit, giving both editions, playing both endings, touch controls, and real-time and step play. To also test importing the result in Twine, set `TWINE_WEB` to the unpacked `web` directory of the [Twine 2.12.1 web release](https://github.com/klembot/twinejs/releases/tag/2.12.1). This uses a fresh browser context with local files only.
+With the HTTP server running, use `node tools/check-game.cjs Reply-Tomorrow.html` to test moving waves, changing an eel’s aim, rehearsing all six enemies, steering by touch and keyboard, switching play modes, trying the agent’s draft, undoing an edit, giving both editions and reading both endings. To also test importing the result in Twine, set `TWINE_WEB` to the unpacked `web` directory of the [Twine 2.12.1 web release](https://github.com/klembot/twinejs/releases/tag/2.12.1). This uses a fresh browser context with local files only.
 
 To export the animation at 1920 × 1080 and 24 fps. The default render contains 11,520 frames. The assembly step adds chapters and the original `film/score.m4a` once. It also accepts multiple adjacent silent reels in chronological order.
 

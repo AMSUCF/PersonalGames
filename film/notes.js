@@ -49,7 +49,7 @@ export const notes = [
   [361, 'Cory Doctorow asks for more “human communicative intent.” Give those two people birthday hats. Put them on Rue Saint-Paul.'],
 
   [373, 'I made Two Memories of Mark Marino for Mark’s birthday. One friend might recognize that street. Anyone can hear an author saying, “I remember us here.”'],
-  [387, 'Back in The Unread Sea, the monsters have subject lines. “Action required.” “Following up.” What would count as winning? Let me reply tomorrow.'],
+  [387, 'I made The Unread Sea during the critical making workshop Emily Johnson and I led at UVA. “Action required,” says the monster. My move? Reply tomorrow.'],
   [400, 'In Shellf Life, a cat named Marginalia teaches Linux in a magical bookshop. Now I’m writing as a teacher. Can I turn a terminal command into an act of care?'],
 
   [414, 'Remember Flash? A student’s Twine project came back from an AI revision as HTML that Twine could no longer open.'],
