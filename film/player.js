@@ -157,14 +157,39 @@ function resize(){
   const d=Math.min(devicePixelRatio,(playing&&software?790:1920)/Math.max(width,height));
   movie.resize(Math.round(width*d),Math.round(height*d));
 }
+// Keep the media clock in charge of both picture and sound. A busy
+// audio device can fall a few milliseconds behind per second, enough
+// for the phone to be on the next paragraph after eight minutes.
+// Catch up gently without skipping media. Ignore long stalls.
+let catchingUp=false;
+function normalSpeed(){
+  if(catchingUp)audio.playbackRate=1;
+  catchingUp=false;
+}
+function matchClock(){
+  if(audio.paused||audio.seeking)return;
+  const now=performance.now(),lag=now-anchor-time*1000;
+  if(lag>4000||lag < -120){
+    anchor=now-time*1000;
+    normalSpeed();
+  }else if(lag<45&&catchingUp){
+    normalSpeed();
+  }else if(lag>150&&(catchingUp||audio.playbackRate===1)){
+    // Hold the correction until the clocks agree to about one frame.
+    const rate=lag>650?1.02:1.01;
+    if(audio.playbackRate<rate)audio.playbackRate=rate;
+    catchingUp=true;
+  }
+}
 function tick(){
   if(!playing)return;
   time=Math.min(duration,usingSound?audio.ended?duration:audio.currentTime:(performance.now()-anchor)/1000);
   if(time>=duration){pause();return}
+  if(usingSound)matchClock();
   update();drawId=requestAnimationFrame(tick);
 }
 function pause(){
-  playing=false;playTicket++;audio.pause();usingSound=false;cancelAnimationFrame(drawId);resize();
+  playing=false;playTicket++;audio.pause();normalSpeed();usingSound=false;cancelAnimationFrame(drawId);resize();
   update();wake();
 }
 function attachAudio(){
@@ -188,6 +213,7 @@ function seek(t){
   if(!Number.isFinite(t))return;
   time=Math.max(0,Math.min(duration,t));
   anchor=performance.now()-time*1000;
+  normalSpeed();
   if(soundReady)audio.currentTime=time;
   if(time===duration){pause();return}
   update();wake();

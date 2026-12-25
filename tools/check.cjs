@@ -51,9 +51,11 @@ async function check(){
     await shot('opening');
     assert.equal(await p.locator('#notes section button').count(),notes.length);
     assert.equal(await p.locator('#notes section h2').count(),chapters.length);
-    await p.locator('#sources').click();
+    await p.evaluate(()=>{location.hash='citations'});
     const citations=p.locator('#citations');
+    await citations.waitFor({state:'visible'});
     assert.equal(await citations.locator('article').count(),sources.flatMap(group=>group.items).length);
+    assert(await citations.getByText(/more like writing than coding/).isVisible());
     assert(await citations.getByText(/writing Inform is like writing a book/).isVisible());
     await shot('citations');
     await p.keyboard.press('Space');
@@ -122,16 +124,45 @@ async function check(){
     await p.setViewportSize({width:1280,height:800});
     await draw(0);
     await shot('landscape');
+    // The presenter popup may still be the foreground window. Give
+    // Chromium time to install the file chooser listener before V.
+    await p.bringToFront();
+    const choosing=mp4&&p.waitForEvent('filechooser');
+    await p.locator('#play').focus();
     await p.keyboard.press('m');
     assert.equal(await p.locator('#sound').getAttribute('aria-label'),'Unmute');
     if(mp4){
-      const [choice]=await Promise.all([p.waitForEvent('filechooser'),p.keyboard.press('v')]);
+      await p.keyboard.press('v');
+      const choice=await choosing;
       await choice.setFiles(path.resolve(mp4));
       await p.waitForFunction(()=>film.screening&&document.querySelector('video')?.readyState>=2);
       assert(await p.locator('video').evaluate(v=>v.muted));
       await remote.locator('[data-time="337"]').click();
       await p.waitForFunction(()=>film.time===337&&!document.querySelector('video').seeking);
       await shot('projector');
+      // Simulate two levels of media lag without waiting eight minutes. The
+      // correction must stop when the presenter pauses or jumps to a cue.
+      await p.evaluate(()=>film.toggle());
+      await p.waitForFunction(()=>film.time>337.2);
+      const lag=async(ms,rate)=>{
+        await p.evaluate(ms=>{
+          const now=performance.now.bind(performance);
+          performance.now=()=>now()+ms;
+        },ms);
+        await p.waitForFunction(r=>document.querySelector('video').playbackRate>=r,rate);
+      };
+      await lag(400,1.01);
+      assert.equal(await p.evaluate(()=>{
+        film.toggle();delete performance.now;
+        return document.querySelector('video').playbackRate;
+      }),1);
+      await p.evaluate(()=>film.toggle());
+      await lag(1800,1.02);
+      assert.equal(await p.evaluate(()=>{
+        delete performance.now;film.seek(350);
+        return document.querySelector('video').playbackRate;
+      }),1);
+      await p.evaluate(()=>film.toggle());
       await p.evaluate(()=>film.seek(479.47));
       await p.keyboard.press('Space');
       await p.waitForFunction(()=>film.time===480&&!film.playing);

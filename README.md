@@ -14,6 +14,8 @@ Open **Speaker notes → QR code** on the computer or scan the code on the first
 
 For hands-free reading, tap **Start timer** when you start the film. This clock runs independently on the phone. Use **−1s** or **+1s** to adjust the notes if needed. If you pause the film, pause the phone too. The reader requests a screen wake lock while the timer runs on devices that support it. A reload keeps the current cue and pauses the clock.
 
+On a busy projection computer, the browser’s media clock can drift behind the timer. The player temporarily speeds up by 1% for delays over 150 milliseconds or 2% for delays over 650 milliseconds. A pause or cue change restores normal speed. For an interruption longer than four seconds, realign the phone using its timeline. The exported videos retain their original timing.
+
 To revise the script, edit [film/notes.js](film/notes.js). Each entry pairs a start time in seconds with the spoken words. After changes reach GitHub Pages, refresh the same phone link. Regenerate the offline copies and PDF before traveling.
 
 ## Present the film

@@ -53,8 +53,9 @@ export const sources=[
   ]},
   {name:'Cultural software and authorship',items:[
     {at:76,title:'Software Takes Command',
-      by:'Lev Manovich. Bloomsbury Academic, 2013. Introduction, “Cultural Software.”',
-      href:'https://manovich.net/index.php/projects/software-takes-command'},
+      by:'Lev Manovich. Bloomsbury Academic, 2013. On software as a means of producing culture.',
+      href:'https://manovich.net/index.php/projects/software-takes-command',
+      more:['Cultural software in Critical (Un)Making, Act II',unmaking+'act2-textile.js#L65-L69']},
     {at:288,title:'A definition of an LLM agent',
       by:'Simon Willison. Simon Willison’s Weblog, 18 Sept. 2025.',
       href:'https://simonwillison.net/2025/Sep/18/agents/',
@@ -73,7 +74,8 @@ export const sources=[
       more:['Twine example, Act III',unmaking+'act3-zine.js#L20-L24']},
     {at:434,title:'Critical Making in the Age of AI',
       by:'Emily K. Johnson and Anastasia Salter. Amherst College Press, 2025, pp. 8, 10. Making as “an avenue for reflection.” Reject, supplement, extend, critique.',
-      href:'https://www.fulcrum.org/concern/monographs/zc77ss95p'},
+      href:'https://www.fulcrum.org/concern/monographs/zc77ss95p',
+      more:['Definition in Critical (Un)Making, Act I',unmaking+'act1-paper.js#L16-L20']},
   ]},
   {name:'Games and projects',items:[
     {at:166,title:'Philosophical Robot',by:'Anastasia Salter. Interactive fiction in Inform 7.',
