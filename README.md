@@ -4,15 +4,27 @@
 
 Anastasia Salter · University of Central Florida
 
-An **eight-minute** Three.js film for live presentation at MLA. A pixel heart passes through Logo, HyperCard, Flash, Adventure Game Studio, Inform 7, Twine and Bitsy. At 4:12, the seven familiar forms dissolve into a cursor. The last movement follows an idea through an agent’s tool loop, into a playable world and back to its source code.
+An **eight-minute** Three.js film for MLA 2027. A pixel heart passes through Logo, HyperCard, Flash, Adventure Game Studio, Inform 7, Twine and Bitsy. The talk asks how a game can carry a creative voice of one and what happens when a coding agent becomes the tool a writer works in.
+
+[Watch the film](https://anastasiasalter.net/PersonalGames/) · [Read on your phone](https://anastasiasalter.net/PersonalGames/notes.html) · [Citations](https://anastasiasalter.net/PersonalGames/#citations)
+
+## Present from a phone
+
+Open **Speaker notes → QR code** on the computer or scan the code on the first page of the PDF. The phone loads only the script and controls. Use **A−** and **A+** to set the text size, then scroll, tap a cue, or step with the arrows. **Chapters** and the timeline let you jump during rehearsal.
+
+For hands-free reading, tap **Start timer** when you start the film. This clock runs independently on the phone. Use **−1s** or **+1s** to adjust the notes if needed. If you pause the film, pause the phone too. The reader requests a screen wake lock while the timer runs on devices that support it. A reload keeps the current cue and pauses the clock.
+
+To revise the script, edit [film/notes.js](film/notes.js). Each entry pairs a start time in seconds with the spoken words. After changes reach GitHub Pages, refresh the same phone link. Regenerate the offline copies and PDF before traveling.
 
 ## Present the film
 
 The self-contained **Personal-Games-Cinematic.html** includes the animation, images, typefaces, score and speaker notes. Open it in a modern browser with WebGL 2 and hardware acceleration. To run the source from this directory, use `python3 -m http.server 8000` and open http://localhost:8000. The repository root also works on GitHub Pages.
 
-1. Choose **Speaker notes**, then **Pop out**. Move that window to the laptop display and the film to the projector. All 43 cues follow playback. The highlighted paragraph shows the seconds left to speak it. Click any cue to rehearse from that point.
+1. Choose **Speaker notes**, then **Pop out**. Move that window to the laptop display and the film to the projector. All 44 cues follow playback. The highlighted paragraph shows the seconds left to speak it. Click any cue to rehearse from that point.
 2. Select the film window and press **F** for fullscreen. Press **Space** to begin, or choose **Play** in the notes window. Fullscreen keeps the opening, remote cue changes and the final frame clear of controls. Move the pointer over the film to bring them back.
 3. Present the script live. The audio track holds the existing instrumental score. **M** mutes it.
+
+**Citations** pauses the film and opens the books, quotations, and projects. Select a timestamp to see that moment in the film. A source title opens the related work in a separate tab.
 
 For predictable frame pacing on a projection computer, press **V** and choose the matching eight-minute MP4, or drag the file onto the player. Both the 1080p projection copy and smaller 720p copy play locally and retain the notes, chapter navigation and keyboard controls. Reload the page to return to live Three.js. Either MP4 also plays on its own.
 
@@ -30,7 +42,8 @@ For predictable frame pacing on a projection computer, press **V** and choose th
 ## Edit the animation
 
 - `film/timeline.js` defines the 480-second clock and 17 chapter boundaries. Each scene evaluates the same movements at a given local time, including when you seek backwards.
-- `film/notes.js` holds the spoken script and sources for both the live notes and the printable PDF.
+- `film/notes.js` holds the script for the presenter, the lightweight phone reader in `notes.html`, and the printable PDF. `film/sources.js` holds the linked citations and source locations.
+- `film/books.js` binds the five [book covers from the author’s site](https://anastasiasalter.net/books.html) to animated volumes in the opening, Flash and Twine sequences. The jacket art in `images/books/` is credited to the corresponding publications in Citations.
 - `film/studio.js` overlaps the outgoing and incoming cameras. `optics.js` handles the transitions, glow and grain. `radiance.js` draws the moving trails and particle fields.
 - `home.js`, `early.js`, `middle.js` and `late.js` take the viewer through the first seven tools. `constellations.js` turns their forms into the waiting prompt.
 - `prompt.js`, `typewater.js`, `sea.js`, `coral.js` and `distant.js` illustrate the agent loop, ocean chase and collision test. They share the ship and envelope geometry in `vessel.js`.
@@ -42,8 +55,9 @@ For predictable frame pacing on a projection computer, press **V** and choose th
 Run the following commands from the repository root. The one-file HTML needs Python 3. Notes, testing and video export use Node, Playwright and Chromium. The video tools also require FFmpeg and FFprobe. Set `CHROMIUM` if your executable differs from `/usr/bin/chromium`. For a different HTTP server, set `URL` to the server root including the trailing slash.
 
 ```sh
-python3 tools/offline.py Personal-Games-Cinematic.html
+python3 tools/offline.py Personal-Games-Cinematic.html Phone-Notes.html
 node tools/notes.cjs Speaker-Notes.pdf
+node tools/check-reader.cjs Phone-Notes.html
 ```
 
 With the HTTP server running, export the animation at 1920 × 1080 and 24 fps. The default render contains 11,520 frames. The assembly step adds chapters and the original `film/score.m4a` once. It also accepts multiple adjacent silent reels in chronological order.
@@ -54,7 +68,7 @@ node tools/assemble.cjs Personal-Games-Cinematic.mp4 picture.mp4
 node tools/check.cjs Personal-Games-Cinematic.html Personal-Games-Cinematic.mp4
 ```
 
-You can check the HTML alone by omitting the MP4 argument. The checks block additional network requests, visit every chapter and exercise the presenter window, keyboard controls and replay. Set `SHOTS` to a directory to save review frames. Use `WIDTH` and `FPS` for lower-resolution draft renders.
+You can check the HTML alone by omitting the MP4 argument. The checks block additional network requests, visit every chapter and exercise the presenter window, citations, QR code, keyboard controls and replay. The reader checks exercise portrait and landscape layouts, timer changes and reloading an edited script. Set `SHOTS` to a directory to save review frames. Use `WIDTH` and `FPS` for lower-resolution draft renders.
 
 For a smaller 720p copy of a finished film, preserve the frame rate, chapters and audio track when scaling the picture.
 

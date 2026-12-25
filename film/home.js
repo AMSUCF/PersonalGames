@@ -2,6 +2,7 @@ import * as T from '../js/vendor/three.module.js';
 import {random,clamp,ease,group,plane,surface,blocks,heart} from './shared.js';
 
 import {sparks,stroke,flare,skyDust} from './radiance.js';
+import {volume} from './books.js';
 
 function sky(c){
   const rand=random(31);
@@ -419,7 +420,33 @@ function souvenir(pc){
   };
 }
 
-export function home(closing=false){
+// The title breaks into filaments. Three volumes emerge along those same
+// orbits, then the red jacket drops into the phosphor heart on the monitor.
+async function library(scene,beat){
+  const books=await Promise.all(['quest','outsider','undertale'].map(id=>volume(scene,id)));
+  const target=new T.Vector3();
+  return (t,width)=>{
+    beat.getWorldPosition(target);
+    // As the player opens its widescreen matte on a phone, widen the
+    // orbits continuously and leave a clear margin for the outer jackets.
+    const {sin,cos,PI}=Math, fit=Math.min(1,width/160);
+    books.forEach((book,i)=>{
+      const side=[-1,1,0][i],age=t-[7.86,10.31,14.07][i];
+      const rise=ease(0,1.97,age),fall=ease(16.19+i*.83,18.42+i*.84,t);
+      const arc=sin(PI*rise),crest=sin(PI*fall);
+      const span=side*(47+3.7*cos(age*1.04));
+      const x=(span+side*(13*arc+8*crest)+2*sin(age))*fit;
+      const y=(side?6+side*5:7)+3.3*sin(age*1.52)-38*(1-rise)+arc*21+crest*14;
+      const height=(side?46:54)*(1+.085*cos(age*1.5))*(rise+.14*arc)*(1-fall);
+      book(age, x+(target.x-x)*fall, y+(target.y-y)*fall, 93+i*12+28*rise,
+        height*Math.max(.65,fit),-.17+.14*sin(age*1.3)+.53*crest,
+        (side||1)*(-1.68*(1-rise)+.3*fall)-.12+.28*cos(age*1.38),
+        -side*.13+.088*sin(1.84*age)+(side||1)*(arc*.43-crest*.67));
+    });
+  };
+}
+
+export async function home(closing=false){
   const scene=new T.Scene(), camera=new T.OrthographicCamera(-80,80,45,-45,.1,700);
   camera.position.z=300;
   scene.background=surface(640,360,sky,true);
@@ -436,6 +463,7 @@ export function home(closing=false){
   const words=plane(scene,73.6,54.4,surface(1840,1360,c=>{c.scale(2,2);title(c,closing)}),-30,1,80);
   words.renderOrder=8;
   const lift=orbitType(scene,words,beat,closing);
+  const read=closing?null:await library(scene,beat);
   let lastTime=0;
   const sparkle=surface(13,13,c=>{
     c.fillStyle='#ffe288';c.fillRect(6,0,1,13);c.fillRect(0,6,13,1);c.fillRect(5,3,3,7);c.fillRect(3,5,7,3);
@@ -465,6 +493,7 @@ export function home(closing=false){
       twinkles.forEach(p=>p.visible=Math.abs(p.position.x)>32);
     }else twinkles.forEach(p=>p.visible=true);
     lift(lastTime,root);
+    read?.(lastTime,w);
   },update(t){
     const drift=closing?1-ease(4,13,t):ease(5.8,13.4,t);
     const zoom=closing?1-ease(-1,5,t):ease(16,24,t);

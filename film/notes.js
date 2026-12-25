@@ -1,73 +1,63 @@
-// Spoken cues, in seconds from the beginning of the film. Keep citations off the audience screen.
+// One spoken script for the player, phone reader and printed copy.
+// Times are seconds from the first frame. Sources are separate from spoken text.
 export const notes = [
-  [0, 'What’s the smallest audience you’d make a game for? A class? A friend? Somebody with a birthday coming up?'],
-  [10, 'I’m Anastasia Salter. Here are eight tools that changed who gets to write the rules of a game. I used the eighth, a coding agent, to make this talk.'],
+  [0, 'Since my dissertation, I’ve been asking what makes a game personal. Millions of players can hear a creative voice of one.'],
+  [10, 'I followed that voice from What Is Your Quest? to Adventure Games, with Aaron Reed and John Murray.'],
+  [19, 'In Toby Fox’s Undertale, I can spare a monster.'],
 
   [24, 'Let’s start with Logo. Tell the turtle to go forward forty-four steps. If it turns the wrong way, walk the square yourself. Forward. Right. Repeat.'],
   [37, 'Now teach Logo a word. Draw a square, turn ten degrees, do it again. Thirty-six squares make one flower.'],
-  [47, 'And I can plant a whole garden with a vocabulary I wrote myself.'],
+  [47, 'With a vocabulary I wrote myself, I can plant a whole garden.'],
 
   [54, 'HyperCard gives me a stack of cards to paint on. I can draw a button anywhere I like. Right here.'],
-  [64, 'Listen to the script. “On mouse up, go to next card.” Almost a sentence. And suddenly I can make a place you can explore.'],
-  [76, 'That’s hypermedia. And HyperCard has already decided what shape my next idea will take. A card.'],
+  [64, '“On mouse up, go to next card.” Almost a sentence. And HyperCard already knows the shape of my next idea. A card.'],
+  [76, 'Lev Manovich calls this cultural software in Software Takes Command. A file format becomes a literary form.'],
 
-  [84, 'Flash gives me time. I set two keyframes. Flash draws the ball everywhere in between. A shape tween can even turn it into a star.'],
-  [97, 'One line of ActionScript and it plays again. I wrote a book about Flash, and I still miss this gloriously weird corner of the web.'],
-  [110, 'Apple wouldn’t support Flash on the iPhone. Adobe eventually retired it. As artist Nathalie Lawhead reminds us, digital history can disappear that easily.'],
+  [84, 'Flash gives me time. I set two keyframes. Flash draws the ball everywhere in between. A shape tween turns it into a star.'],
+  [97, 'One line of ActionScript sets it looping. In our book on Flash, John Murray and I traced how the web became a stage for animation and play.'],
+  [110, 'Apple kept Flash off the iPhone. Adobe retired the player. Artist Nathalie Lawhead asks how digital history can vanish “without much of a trace.”'],
 
-  [122, 'I grew up on adventure games. In Adventure Game Studio, I can paint the floor to show where I can walk.'],
-  [133, 'Mark a hotspot and a painted door becomes something I can open. The tool hands me the nouns of a genre, even some of the verbs.'],
-  [146, 'Thousands of games later, this free tool is still alive. Its community keeps it going.'],
+  [122, 'Infocom gave writers ZIL, a language for interactive fiction. Amy Briggs used it to write a romance, Plundered Hearts.'],
+  [131, 'At Sierra, in-house tools helped writers script adventures room by room. With Adventure Game Studio, I can paint where I’ll walk and mark a door.'],
+  [144, 'I decide who’s behind it. Of course it’s a cat. A whole community of makers keeps this free tool alive.'],
 
-  [154, 'In Inform Seven, I can write, “The Study is a room.” Put a garden east of it and I’ve made a map in two sentences.'],
-  [166, 'That philosophical robot comes from my own demo game. Inform understands perfectly well where the robot is.'],
-  [175, '“The robot wonders what it all means.” The compiler objects. This prose has a very strict grammar for building interactive fiction.'],
+  [154, 'Graham Nelson designed Inform Seven to feel “more like writing than coding,” as he told NarraScope. Two sentences in natural language build a study and a garden.'],
+  [166, 'He encouraged students to “make new verbs and relationships of their own.” Let’s try one with my philosophical robot.'],
+  [175, '“The robot wonders what it all means.” The compiler objects. How would you teach a computer the verb “wonder”?'],
 
-  [186, 'In Twine, I put double brackets around “Open the door.” That makes a link to a new passage.'],
-  [195, 'I went to grad school with Chris Klimas, who made Twine. He designed it for writers. Follow one reader’s path through that whole map of possible stories.'],
-  [209, 'Twine publishes the whole thing as one HTML file. You can keep it, change it, give it away.'],
+  [186, 'I went to grad school with Twine’s creator, Chris Klimas. Watch those double brackets turn a phrase into a passage.'],
+  [195, 'When Stuart Moulthrop and I interviewed him for Twining, Chris said, “Twine was my attempt to make something that would be friendly to people who were writers more than coders.”'],
+  [209, 'One reader takes one path. The whole map travels with them in a single, editable HTML file.'],
 
-  [218, 'Adam Le Doux’s Bitsy offers me sixty-four pixels to draw myself. I can probably manage sixty-four pixels.'],
-  [227, 'The room is sixteen tiles across. Three colors. I can walk around and strike up a conversation.'],
-  [236, 'With a cat, of course. Kate Compton and Michael Mateas call tools like these “casual creators.” The constraint invites you in. Change three colors and the whole room feels different.'],
+  [218, 'Adam Le Doux gives me sixty-four pixels to draw myself in Bitsy. I can manage sixty-four pixels.'],
+  [227, 'Sixteen tiles across. Three colors. I’m already walking around, hoping the cat has something to say.'],
+  [236, 'Kate Compton and Michael Mateas call playful tools like these “casual creators.” The pleasure is in the making. Watch how changing just three colors changes the mood of the room.'],
 
-  [252, 'A turtle. A card. A frame. A room. A sentence. A passage. A tile. Each tool teaches me to think in its own units.'],
-  [264, 'And now a tool that seems to have no canvas at all.'],
+  [252, 'A turtle. A card. A frame. A room. A sentence. A passage. A tile. Give writers a tool and you shape the culture they produce.'],
+  [264, 'What if the eighth tool could eat all that cultural software?'],
 
   [270, '“Make me a game about evading ocean monsters.” Which is to say, make a game about opening my inbox.'],
-  [280, 'With coding agents like Claude Code and Codex, I can bring drafts, design notes, even a list of things I refuse.'],
-  [291, 'In Simon Willison’s words, “An LLM agent runs tools in a loop to achieve a goal.” Read, write, run, check.'],
-  [301, 'Now I can play the idea. I’m dodging email, and whole stretches of this code have never passed through my hands.'],
+  [280, 'With Claude Code or Codex, I can use ordinary language, supply sketches, even specify what I refuse.'],
+  [288, 'In Simon Willison’s words, “An LLM agent runs tools in a loop to achieve a goal.” Read. Write. Run. Check.'],
+  [298, 'There’s my inbox. A coding agent can read a platform’s source code, run its tools, rebuild its editor, and become the platform I write in.'],
 
-  [312, 'I learned programming as a kind of close reading. One line. Every character. Step back, and the project’s whole structure comes into view.'],
-  [324, 'Borrowing from distant reading in the digital humanities, John Murray and I call this distant coding, “authoring computer programs without direct manipulation of the source code.”'],
-  [337, 'Take that red branch. Suppose the ship takes damage before anything touches it. I still need to test, inspect the collision box, and direct a fix.'],
+  [312, 'I learned programming through close reading. One line. Every character. Step back, and you can see the shape of the whole project.'],
+  [324, 'Borrowing from distant reading, John Murray and I call this distant coding, “authoring computer programs without direct manipulation of the source code.”'],
+  [337, 'Take that red branch. I’ve just lost a life before anything’s touched me. Show me the collision box. Shrink it. Run that test again.'],
 
-  [350, 'Recognize that website? Here’s an ideological affordance harder to see than a card. The agent makes what’s statistically likely feel inevitable.'],
-  [361, 'Cory Doctorow argues we have to say more to the AI. I start by naming my audience. Who, specifically, is this game for?'],
+  [350, 'Recognize this website? An ideological affordance is a value judgment built into a tool. Here, what’s most probable passes for good design.'],
+  [361, 'Cory Doctorow asks for more “human communicative intent.” Give those two people birthday hats. Put them on Rue Saint-Paul.'],
 
-  [373, 'Two Memories of Mark Marino is a birthday game. See the little figures in hats on Rue Saint-Paul? The audience for that memory could be one person.'],
-  [387, 'Here’s The Unread Sea. The monsters have subject lines. “Action required.” “Following up.” The most reassuring thing I can say to myself is “I’ll reply tomorrow.”'],
-  [400, 'In Shellf Life, a cat named Marginalia teaches you the Linux terminal while you run a magical bookshop. I can design a whole game around one lesson.'],
+  [373, 'I made Two Memories of Mark Marino for Mark’s birthday. One friend might recognize that street. Anyone can hear an author saying, “I remember us here.”'],
+  [387, 'Back in The Unread Sea, the monsters have subject lines. “Action required.” “Following up.” What would count as winning? Let me reply tomorrow.'],
+  [400, 'In Shellf Life, a cat named Marginalia teaches Linux in a magical bookshop. Now I’m writing as a teacher. Can I turn a terminal command into an act of care?'],
 
-  [414, 'Remember Flash? A proprietary coding agent can disappear just as easily. What happens to my games when it does?'],
-  [424, 'An agent can also build tools. I can insist on open web standards and source files I can keep editing.'],
+  [414, 'Remember Flash? A student’s Twine project came back from an AI revision as HTML that Twine could no longer open.'],
+  [424, 'The story survived. The editable map was gone. In electronic literature and creative coding, who gets to make the next change?'],
 
-  [434, 'In Critical Making in the Age of AI, Emily Johnson and I offer four verbs. Reject the tool. Supplement it with your own materials.'],
-  [446, 'Extend it to do something its makers never imagined. Critique it. Ask yourself, whose idea of a game did I just accept without noticing?'],
+  [434, 'For Emily Johnson and me, critical making opens “an avenue for reflection.” Reject that template. Supplement the prompt with your own memories.'],
+  [446, 'Extend the editor. Give it an undo button. Critique it. Can another writer open the project, change the rules, surprise you?'],
 
-  [458, 'Distant coding can give me more room as an author. I get to design a game around that street, those hats, that particular birthday.'],
-  [470, 'One person is a perfectly good audience for a game. Thank you.'],
-];
-
-export const references = [
-  ['Distant Coding · John Murray and Anastasia Salter, ICIDS 2025', 'https://anastasiasalter.net/DistantCoding/'],
-  ['Humanities AI · Course', 'https://anastasiasalter.net/HumanitiesAI/'],
-  ['Two Memories of Mark Marino · Play the game', 'https://amsucf.github.io/MarinoBday/'],
-  ['Nathalie Lawhead, “A Short History of Flash & the Forgotten Flash Website Movement”'],
-  ['Chris Klimas, interviewed by Anastasia Salter and Stuart Moulthrop for Twining'],
-  ['Kate Compton and Michael Mateas, “Casual Creators”'],
-  ['Simon Willison, definition of an LLM agent (2025)'],
-  ['Cory Doctorow, The Reverse Centaur’s Guide to Life After AI (2026), p. 103'],
-  ['Emily Johnson and Anastasia Salter, Critical Making in the Age of AI, p. 10'],
+  [458, 'I directed a coding agent to make this film. You can hear a creative voice of one in a work many hands helped make.'],
+  [470, 'So I’ll borrow that verb from Undertale. As agents swallow our tools, what will we choose to spare? Thank you.'],
 ];

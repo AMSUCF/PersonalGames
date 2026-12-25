@@ -10,8 +10,9 @@ const shots=process.env.SHOTS;
 if(shots)fs.mkdirSync(shots,{recursive:true});
 const url='http://localhost/screen';
 async function check(){
-  const {duration,chapters,chapterAt,clock}=await import('../film/timeline.js');
+  const {duration,chapters,chapterAt,clock,publicNotesURL}=await import('../film/timeline.js');
   const {notes}=await import('../film/notes.js');
+  const {sources}=await import('../film/sources.js');
   const browser=await chromium.launch({
     executablePath:process.env.CHROMIUM||'/usr/bin/chromium',
     args:['--enable-unsafe-swiftshader']
@@ -49,6 +50,19 @@ async function check(){
     await p.waitForFunction(()=>window.film&&window.passes>4,null,{timeout:60000});
     await shot('opening');
     assert.equal(await p.locator('#notes section button').count(),notes.length);
+    assert.equal(await p.locator('#notes section h2').count(),chapters.length);
+    await p.locator('#sources').click();
+    const citations=p.locator('#citations');
+    assert.equal(await citations.locator('article').count(),sources.flatMap(group=>group.items).length);
+    assert(await citations.getByText(/writing Inform is like writing a book/).isVisible());
+    await shot('citations');
+    await p.keyboard.press('Space');
+    assert.equal(await p.evaluate(()=>film.playing),false);
+    await p.keyboard.press('Escape');
+    await p.locator('#sources').click();
+    await citations.locator('article button').first().click();
+    assert.equal(await p.evaluate(()=>film.time),sources[0].items[0].at);
+    await citations.waitFor({state:'hidden'});
     await p.keyboard.press('c');
     assert.equal(await p.locator('nav button').count(),chapters.length);
     await shot('chapters');
@@ -56,11 +70,21 @@ async function check(){
     assert.equal(await p.evaluate(()=>film.time),218);
     await p.keyboard.press('n');
     await shot('notes');
+    assert.equal(await p.locator('#phone').getAttribute('href'),publicNotesURL);
+    await p.locator('#qr').click();
+    await p.locator('#phoneCode img').evaluate(img=>img.decode());
+    assert.equal(await p.locator('#phoneCode a').getAttribute('href'),publicNotesURL);
+    await shot('phone-link');
+    await p.locator('#phoneCode .dismiss').click();
     const [remote]=await Promise.all([p.waitForEvent('popup'),p.locator('#pop').click()]);
     assert(await p.locator('#notes').isHidden());
     await p.keyboard.press('f');
     await p.waitForFunction(()=>document.fullscreenElement&&document.querySelector('#player.quiet'));
-    await remote.locator('section button').filter({hasText:'opening my inbox'}).click();
+    await remote.locator('#qr').click();
+    await remote.locator('#phoneCode img').evaluate(img=>img.decode());
+    assert.equal(await p.locator('dialog[open]').count(),0);
+    await remote.keyboard.press('Escape');
+    await remote.locator('[data-time="270"]').click();
     assert.equal(await p.evaluate(()=>film.time),270);
     assert.equal(await remote.locator('.active .remaining').innerText(),'10s left');
     assert.equal(await p.locator('#player.quiet').count(),1);
@@ -73,7 +97,7 @@ async function check(){
     await p.waitForFunction(()=>!document.querySelector('#player.quiet'));
     await p.keyboard.press('f');
     await p.waitForFunction(()=>!document.fullscreenElement);
-    const samples=[0,24,48,70,97,117,140,156.42,157.5,163.9,168,203,211,238,247,253,275,288,296,302,326,344,362,378,394,406,425,434,445,458,471];
+    const samples=[0,10,13,16,24,48,70,97,102,117,140,156.42,157.5,163.9,168,198,203,211,238,247,253,275,288,296,302,326,344,362,378,394,406,425,434,445,458,471];
     for(const t of samples){
       await draw(t);
       const active=notes.findLast(([s])=>s<=t);
@@ -81,7 +105,7 @@ async function check(){
       const end=notes.find(([s])=>s>t)?.[0]??duration;
       assert.equal(await remote.locator('.active .remaining').innerText(),Math.ceil(end-t)+'s left');
       if(shots&&t===326)await remote.screenshot({path:path.join(shots,'presenter.png')});
-      if(shots&&[0,211,296,326,378,458,471].includes(t))await shot('cue-'+t);
+      if(shots&&[0,16,102,198,211,296,326,378,458,471].includes(t))await shot('cue-'+t);
     }
     await draw(480);
     assert.equal(await p.locator('#play').getAttribute('aria-label'),'Replay');
@@ -105,7 +129,7 @@ async function check(){
       await choice.setFiles(path.resolve(mp4));
       await p.waitForFunction(()=>film.screening&&document.querySelector('video')?.readyState>=2);
       assert(await p.locator('video').evaluate(v=>v.muted));
-      await remote.locator('section button').filter({hasText:'Take that red branch'}).click();
+      await remote.locator('[data-time="337"]').click();
       await p.waitForFunction(()=>film.time===337&&!document.querySelector('video').seeking);
       await shot('projector');
       await p.evaluate(()=>film.seek(479.47));

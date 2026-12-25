@@ -1,0 +1,71 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#100e21">
+<meta name="description" content="Timed speaker notes for Personal Games, an eight-minute MLA 2027 talk by Anastasia Salter, University of Central Florida.">
+<title>Speaker notes · Personal Games · MLA 2027</title>
+<link rel="icon" href="data:,">
+<link rel="stylesheet" href="film/reader.css">
+</head>
+<body>
+<div id="reader">
+  <header>
+    <div class="title">
+      <svg class="heart" viewBox="0 0 11 10" aria-hidden="true">
+        <path fill="#ff587b" d="M1 1h3v1h1v1h1V2h1V1h3v1h1v3h-1v1H9v1H8v1H7v1H6v1H5V9H4V8H3V7H2V6H1V5H0V2h1z"/>
+        <path fill="#ff996e" d="M1 1h3v1h1v1h1V2h1V1h3v1h1v2H0V2h1z"/>
+        <path fill="#ffe5a4" d="M1 2h2v1H2v1H1z"/>
+      </svg>
+      <div><h1>Personal Games</h1><p>MLA 2027 · Speaker notes</p></div>
+      <div class="size" role="group" aria-label="Text size">
+        <button id="smaller" aria-label="Smaller text">A−</button>
+        <button id="larger" aria-label="Larger text">A+</button>
+      </div>
+    </div>
+    <div class="status">
+      <button id="jump" aria-haspopup="dialog">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 5h2m4 0h12M3 12h2m4 0h12M3 19h2m4 0h12"/></svg>Chapters
+      </button>
+      <span id="time"><b id="elapsed">0:00</b> / 8:00</span>
+    </div>
+    <div id="rail">
+      <div id="progress"></div>
+      <input type="range" id="seek" min="0" max="480" step="1" value="0" aria-label="Notes timer position">
+    </div>
+  </header>
+  <main id="script" aria-label="Timed speaker notes" tabindex="0">
+    <noscript>Please enable JavaScript to read the timed notes.</noscript>
+  </main>
+  <footer>
+    <div id="guide">
+      <button id="backSecond" aria-label="Move notes back one second" hidden>−1s</button>
+      <span id="instruction">Start this timer with the film or step through by hand.</span>
+      <button id="return" hidden>Back to current cue</button>
+      <button id="aheadSecond" aria-label="Move notes ahead one second" hidden>+1s</button>
+    </div>
+    <div class="transport">
+      <button id="prev" aria-label="Previous cue" disabled>
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m15.5 5-7 7 7 7"/></svg>
+      </button>
+      <button id="toggle">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 4Q6 2 8 3l13 8q1.5 1 0 2L8 21q-2 1-2-1Z"/></svg>
+        <span>Start timer</span>
+      </button>
+      <button id="next" aria-label="Next cue">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m8.5 5 7 7-7 7"/></svg>
+      </button>
+    </div>
+  </footer>
+  <dialog id="chapters" aria-labelledby="chapterTitle">
+    <div class="dialogTitle">
+      <h2 id="chapterTitle">Chapters</h2>
+      <button id="dismiss" aria-label="Close" autofocus>✕</button>
+    </div>
+    <div id="chapterList"></div>
+  </dialog>
+</div>
+<script type="module" src="film/reader.js"></script>
+</body>
+</html>

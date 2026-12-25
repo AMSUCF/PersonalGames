@@ -7,7 +7,7 @@ canvas{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);cursor:
 #message{position:absolute;top:48%;width:100%;text-align:center;pointer-events:none}
 button{font:inherit;cursor:pointer;color:inherit;background:none;border:0;display:flex;align-items:center;justify-content:center;gap:10px;border-radius:8px;transition:background .2s,transform .2s;padding:0}
 button:hover{background:#ffffff19}
-button:focus-visible,input:focus-visible{outline:2px solid #ffd07c;outline-offset:3px}
+button:focus-visible,input:focus-visible,a:focus-visible{outline:2px solid #ffd07c;outline-offset:3px}
 svg{height:1.32rem;width:1.32rem;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round;flex-shrink:0}
 svg.solid,.brand svg{stroke:none;fill:currentColor}
 .chrome{position:absolute;width:100%;transition:opacity .35s;left:0;padding-inline:var(--margin)}
@@ -16,9 +16,10 @@ svg.solid,.brand svg{stroke:none;fill:currentColor}
 header{top:0;padding-top:calc(var(--pad) + 7px);padding-bottom:38px;display:flex;align-items:center;justify-content:space-between;background:linear-gradient(#08071b80,transparent)}
 .brand{text-shadow:0 1px 6px #150c26;display:flex;align-items:center;gap:13px;font:bold 14px Arial;letter-spacing:2.8px}
 .brand svg{height:27px;width:29px}
-#script{font-size:14px;font-weight:600;border-radius:22px;background:#201d3a99;padding:10px 17px;border:1px solid #ddd9ff44;backdrop-filter:blur(10px)}
-#script:hover{background:#44385e}
-#script svg{width:18px;height:18px}
+.resources{display:flex;gap:8px}
+.resources button{font-size:14px;font-weight:600;border-radius:22px;background:#201d3a99;padding:10px 17px;border:1px solid #ddd9ff44;backdrop-filter:blur(10px)}
+.resources button:hover{background:#44385e}
+.resources svg{width:18px;height:18px}
 footer{bottom:0;background:linear-gradient(transparent 27%,#08071bca 59%,#080718f5);padding-top:70px;padding-bottom:calc(var(--pad) + 6px)}
 #scrub{height:30px;position:relative;margin-bottom:10px;display:flex;align-items:center}
 #rail{position:relative;width:100%;height:4px;--gap:4px}
@@ -45,7 +46,7 @@ nav button{padding:12px 14px;width:100%;font-size:15px;justify-content:start}
 nav button span{font:14px monospace;color:#b4aacd;margin-right:9px}
 nav button.active,nav button.active span{color:var(--peach);background:#ff937811}
 aside{width:min(395px,38vw);display:flex;flex-direction:column;background:#151327;border-left:1px solid #ffffff21}
-aside .heading{padding:20px;display:flex;align-items:center;gap:10px}
+aside .heading{padding:14px 20px 8px;display:flex;align-items:center;gap:10px}
 aside .heading button{padding:6px;font-size:14px;border:1px solid #ffffff22}
 aside .heading strong{margin-right:auto}
 aside section{overflow-y:auto;scrollbar-width:thin;flex:1;padding:0 14px}
@@ -55,8 +56,11 @@ aside small{display:block;color:var(--peach);font:14px monospace;margin-bottom:6
 aside button.active{color:white;background:#ffffff0e;position:relative;overflow:hidden}
 aside button.active::after{content:'';position:absolute;bottom:0;left:0;width:100%;height:3px;background:var(--peach);transform:scaleX(var(--cue,0));transform-origin:left}
 aside .remaining{float:right;color:#f9d6bd;font:14px monospace}
-aside p{padding:0 15px;line-height:1.4}
-aside a{color:#ffbd95}
+aside .share{display:flex;align-items:center;gap:8px;padding:0 16px 9px;border-bottom:1px solid #fff1;font-size:14px}
+aside .share button,aside .share a{min-height:40px;padding:0 5px}
+aside a{color:#ffbd95;text-decoration:none;display:inline-flex;gap:5px;align-items:center;margin-right:auto}
+aside a:hover{text-decoration:underline}
+aside a svg{width:18px}
 aside .remote{display:flex;gap:12px;align-items:center;padding:12px 20px}
 .remote button{padding:9px 14px;background:#ffffff12}
 .detached aside{width:100%;max-width:900px;margin:auto;height:100%}
@@ -76,7 +80,7 @@ aside .remote{display:flex;gap:12px;align-items:center;padding:12px 20px}
  #scrub{margin-bottom:3px}
  #rail{--gap:2px}
  #rail div{height:3px}
- #script{font-size:12px;padding:8px 12px;gap:6px}
+ .resources button{font-size:12px;padding:8px 12px;gap:6px}
  .brand{font-size:11px;gap:8px;letter-spacing:1.5px}
  .brand svg{width:22px}
  footer{padding-top:40px}
@@ -97,4 +101,43 @@ main{container-type:inline-size}
 @container(max-width:800px){
  #now,i,#list span{display:none}
  #transport #list{padding:0}
+}
+@container(max-width:490px){
+ .resources{gap:5px}
+ .resources button{padding:8px 10px;min-height:38px}
+ .resources .long{display:none}
+ #script span::first-letter{text-transform:uppercase}
+}
+@container(max-width:350px){.resources svg{display:none}}
+@media(max-width:380px){
+ aside .share{font-size:13px;gap:4px;padding-inline:10px}
+ aside .remote{padding:9px;gap:8px;justify-content:space-between;font-size:14px}
+}
+dialog{color:var(--paper);background:#19162e;border:1px solid #fff2;border-radius:20px;padding:0;width:min(670px,93vw);max-width:96vw;max-height:90dvh;overflow:hidden;box-shadow:0 12px 64px #09051ea6}
+dialog[open]{display:flex;flex-direction:column}
+dialog::backdrop{background:#080315ad;backdrop-filter:blur(10px)}
+.modalTop{display:flex;align-items:center;justify-content:space-between;border-bottom:1px solid #ffffff18;padding:10px 15px 10px 24px}
+.modalTop h2{font-size:19px;margin:0}
+.modalTop .dismiss{width:42px;height:42px}
+dialog a{color:inherit;text-decoration:underline;text-decoration-color:#aea7cf80;text-underline-offset:.2em}
+dialog a:hover{color:#ffbf99;text-decoration-color:currentColor}
+.sourceList{overflow:auto;overscroll-behavior:contain;padding:0 23px 22px}
+.sourceList h3{color:#ffac8f;font:600 14px Arial;letter-spacing:.05em;margin:22px 0 4px}
+.sourceList article{display:flex;align-items:baseline;gap:15px;padding:12px 0 14px;line-height:1.45}
+.sourceList article+article{border-top:1px solid #ffffff14}
+.sourceList button{background:#ff988414;color:#ffbd95;font:14px monospace;flex:0 0 56px;height:35px}
+.sourceList button:hover{background:#ff988429}
+.sourceList a:first-child{font-weight:600}
+.sourceList p,.sourceList blockquote{font:14px/1.45 Arial;margin:4px 0;color:#ccc5df}
+.sourceList blockquote{font:17px/1.45 Georgia,serif;padding-left:12px;border-left:2px solid #fe9876;margin:9px 0;color:#fff7ef}
+.sourceList a:not(:first-child){font-size:14px;color:#ffbc94}
+#phoneCode{width:min(400px,94vw);text-align:center}
+#phoneCode>div:last-child{padding:18px;overflow:auto;line-height:1.45;overflow-wrap:anywhere}
+#phoneCode img{display:block;width:min(270px,95%);border-radius:9px;margin:0 auto 20px}
+#phoneCode a{color:#ffbc94;font-size:14px}
+#phoneCode p{color:#cec7df;margin:14px 0 5px}
+@media(max-width:520px){
+ .sourceList{padding-inline:14px}
+ .sourceList article{gap:10px;font-size:15px}
+ .sourceList button{flex-basis:48px;font-size:13px}
 }

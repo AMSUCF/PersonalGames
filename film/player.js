@@ -1,5 +1,6 @@
-import {duration,chapters,chapterAt,clock} from './timeline.js';
-import {notes,references} from './notes.js';
+import {duration,chapters,chapterAt,clock,publicNotesURL} from './timeline.js';
+import {notes} from './notes.js';
+import {showSources,showCode} from './resources.js';
 import {prepare,studio} from './studio.js';
 
 const $=id=>document.getElementById(id);
@@ -21,23 +22,28 @@ function buildNotes(panel,detached=false){
   const byId=id=>panel.querySelector('#'+id);
   panel.innerHTML='<div class="heading"><strong>Speaker notes</strong>'+
     (detached?'':'<button id="pop" title="Open in a separate window">Pop out</button>')+
-    '<button id="close" aria-label="Close notes">✕</button></div><section></section>'+
+    '<button id="close" aria-label="Close notes">✕</button></div>'+
+    '<div class="share"><a id="phone" target="_blank" rel="noopener">'+
+    '<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="6" y="2" width="12" height="20" rx="2"/><path d="M11 18h2"/></svg>'+
+    'Phone notes<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 18 18 6M7 6h11v11"/></svg></a>'+
+    '<button id="qr" aria-haspopup="dialog">QR code</button>'+
+    '<button id="notesSources" aria-haspopup="dialog">Citations</button></div><section></section>'+
     '<div class="remote"><button id="remotePlay">Play</button><span id="pace"></span><button id="follow">Follow cue</button></div>';
+  const doc=panel.ownerDocument;
+  byId('phone').href=window.filmAssets?publicNotesURL:new URL('notes.html',document.baseURI);
+  byId('qr').onclick=()=>showCode(doc);
+  byId('notesSources').onclick=()=>citations(doc);
   const section=panel.querySelector('section');
+  let previous=-1;
   for(const [t,words] of notes){
-    const [start,name]=chapters[chapterAt(t)];
-    if(start===t) section.append(Object.assign(document.createElement('h2'),{textContent:name}));
+    const index=chapterAt(t);
+    if(index!==previous)section.append(Object.assign(document.createElement('h2'),{textContent:chapters[index][1]}));
+    previous=index;
     const b=document.createElement('button');
+    b.dataset.time=t;
     b.append(Object.assign(document.createElement('small'),{textContent:clock(t)}),words);
     b.onclick=()=>seek(t);section.append(b);
   }
-  section.append(Object.assign(document.createElement('h2'),{textContent:'References & links'}));
-  for(const [name,href] of references){
-    const p=document.createElement('p');
-    p.append(href?Object.assign(document.createElement('a'),{textContent:name,href,target:'_blank',rel:'noopener'}):name);
-    section.append(p);
-  }
-  section.append(Object.assign(document.createElement('p'),{textContent:'Anastasia Salter · University of Central Florida'}));
   byId('remotePlay').onclick=toggle;
   byId('follow').onclick=()=>panel.querySelector('.active')?.scrollIntoView({block:'center'});
   byId('close').onclick=()=>detached?popup.close():showNotes(false);
@@ -62,6 +68,10 @@ function buildNotes(panel,detached=false){
     setLabel(countdown,time>=duration?'End':Math.ceil(next-time)+'s left');
     active.style.setProperty('--cue',((time-notes[i][0])/(next-notes[i][0])).toFixed(3));
   };
+}
+function citations(doc){
+  if(playing)pause();
+  showSources(doc,seek);
 }
 function setLabel(el,label){
   if(el.textContent!==label)el.textContent=label;
@@ -196,6 +206,7 @@ function mute(){
 }
 function keys(e){
   if(e.altKey||e.ctrlKey||e.metaKey)return;
+  if(e.target.closest?.('dialog'))return;
   if(e.target.tagName==='BUTTON'&&e.key==='Enter')return;
   const commands={' ':toggle,k:toggle,ArrowRight:()=>seek(time+5),ArrowLeft:()=>seek(time-5),
     Home:()=>seek(0),End:()=>seek(duration),f:fullscreen,n:()=>showNotes(panel.hidden),
@@ -271,6 +282,12 @@ function controls(){
   }
   window.addEventListener('pagehide',()=>{if(popup&&!popup.closed)popup.close()});
   $('script').onclick=()=>showNotes(panel.hidden);
+  $('sources').onclick=()=>citations(document);
+  const linkedSources=()=>{
+    if(location.hash==='#citations'&&!$('citations'))citations(document);
+  };
+  window.addEventListener('hashchange',linkedSources);
+  linkedSources();
   $('list').onclick=()=>showMenu(menu.hidden);
   document.addEventListener('pointerdown',e=>{if(!e.target.closest('nav,#list'))showMenu(false)});
   $('prev').onclick=()=>jump(time-chapters[chapter][0]>3?chapter:chapter-1);

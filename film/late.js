@@ -3,6 +3,7 @@ import * as T from '../js/vendor/three.module.js';
 import { group, random as seed, surface } from './shared.js';
 
 import {flare,stroke,sparks,skyDust} from './radiance.js';
+import {volume} from './books.js';
 
 const { sin, cos, PI, floor } = Math;
 const mix = T.MathUtils.lerp;
@@ -521,7 +522,7 @@ function editor(){
     map.needsUpdate=true;
   }};
 }
-function network(scene) {
+async function network(scene,camera) {
   const map=group(scene);
   const pages=[
     // column, row, parent passage, icon, time of creation
@@ -597,8 +598,13 @@ function network(scene) {
   });
   const silk=Array.from({length:56},(_,j)=>stroke(map,90,j%3?'#549aff':'#79daef',j%4?.045:.12));
   const marker=flare(map,'#ffa31d',5,true);
-  return t=>{
+  // Take a volume off the little shelf on the first passage. Its silver
+  // and blue threads stay attached to that icon while the camera retreats.
+  const shelf=group(camera),book=await volume(shelf,'twining'), from=new T.Vector3();
+  const threads=[0,1,2].map(i=>stroke(shelf,84,i===1?'#ffeec3':'#7feaff',.013));
+  return (t,spread)=>{
     const fold=ease(t,22.75,24.68), hop=unit((t-17)/4.96)*5;
+    shelf.visible=spread>0;
     map.visible=fold<1;
     map.rotation.z=fold**2*1.14-.08*sin(t*.53)*ease(t,6,10);
     const weave=ease(t,8.8,18);
@@ -644,6 +650,20 @@ function network(scene) {
     reader.visible=t>=16.86;
     reader.rotation.z=t*4;
     reader.scale.setScalar(1+.13*cos(t*8));
+    if(!shelf.visible)return;
+    const age=t-8.85,arc=sin(PI*spread);
+    first.localToWorld(from.set(-1.11,-.32,.06));
+    camera.worldToLocal(from);
+    from.multiplyScalar(-4/from.z);
+    const x=mix(from.x,-1.47+.055*sin(age*1.6),spread);
+    const y=mix(from.y,.08*cos(age*1.8),spread)+.37*arc;
+    book(age,x,y,-4,(1.49+.06*cos(2*age))*(spread+.12*arc),
+      -.11+.13*cos(age*1.23),1.48*(1-spread)+.27*sin(age*1.35),.1+.092*sin(2*age)-.43*arc);
+    threads.forEach((thread,i)=>thread.trace((u,p)=>{
+      const wave=sin(PI*u),phi=5*u+age*3+i*2.09;
+      return p.set(mix(from.x,x,u)+.055*wave*cos(phi),
+        mix(from.y,y,u)+wave*(.14*sin(phi)-.23*cos(age*1.5)),-4.01+.08*wave*cos(phi));
+    },0,1,spread*.85));
   };
 }
 // One html file. Its printed passages become the creases in a folded dart.
@@ -726,12 +746,12 @@ function publish(scene, rnd){
   };
 }
 
-export function twine() {
+export async function twine() {
   const {scene,camera}=stage(38),rnd=seed(2009);
   backdrop(scene,'#263279','#090926','#ffffff34',rnd);
   const stars=dust(scene,860,[56,36,14],0x91e6ff,.044,rnd);
   stars.position.z=-8;
-  const animate=network(scene),send=publish(scene,rnd);
+  const animate=await network(scene,camera),send=publish(scene,rnd);
   const stars2=skyDust(scene,1300,[68,34,44],50);
   stars2.position.z=-13;
   function update(t){
@@ -740,12 +760,14 @@ export function twine() {
     const x=-14+2.8*door+11.2*grow+follow*mix(-13,13,unit((t-17)/5));
     const d=5.8-.67*ease(t,0,6)+6*door+19.5*grow-18.6*close+2*ease(t,26,32)-16*follow;
     const sway=.16*cos(t*.48)*(1-.46*grow);
-    camera.position.set(x+d*sin(sway),.082*d*sin(t*.7),d*cos(sway));
-    camera.lookAt(x,follow*.71,0);
+    const spread=ease(t,8.85,10.68)*(1-ease(t,15.35,16.92));
+    const center=x-.264*d*spread;
+    camera.position.set(center+d*sin(sway),.082*d*sin(t*.7),d*cos(sway)*(1+.4*spread));
+    camera.lookAt(center,follow*.71,0);
     camera.rotateZ(follow*.16*cos(.93*t));
     stars.rotation.z=t*.03;
     stars2.rotation.x=t*.057;
-    animate(t);
+    animate(t,spread);
     send(t);
   }
   return {scene,camera,update};

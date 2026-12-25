@@ -1,6 +1,7 @@
 import * as THREE from '../js/vendor/three.module.js';
 import {ease,random} from './shared.js';
 import {flare,sparks,stroke} from './radiance.js';
+import {volume} from './books.js';
 
 const { cos, sin, PI, round, min, max } = Math;
 const tau = PI * 2;
@@ -266,7 +267,7 @@ function afterStar(scene,plane){
   };
 }
 
-export function flash() {
+export async function flash() {
   const {scene,camera,plane}=studio('#120f25');
   const backdrop=plane(3800,3800,-650,c=>{
     c.translate(1900,1900);
@@ -292,6 +293,7 @@ export function flash() {
   });
   script.paint();script.position.y=-287;
   const ghosts=afterStar(scene,plane);
+  const book=await volume(scene,'flash');
 
   const rand=random(22);
   const icons=Array.from({length:32},(_,i)=>{
@@ -299,11 +301,13 @@ export function flash() {
     return {m,i,a:i*2.4,r:300+rand()*480,rate:.23+rand()*.11,size:.4+rand()*.52};
   });
 
-  // A six-band ribbon, following the exact trajectory of the animated symbol.
+  // Make room in the star's flight for the book. Sample this path again
+  // for each band of the rainbow, so its tail brushes the binding.
+  const burst=t=>ease(14.7,16.35,t)*(1-ease(22.9,24.9,t));
   function fly(t) {
-    const u=ease(12,15,t);
+    const u=ease(12,15,t),k=burst(t);
     const [x,y]=bounce((1-cos(PI*max(0,t-5)/2))*.5);
-    return [x*(1-u)+300*sin(t*1.12)*u,y*(1-u)+145*sin(2*t)*u,230*u];
+    return [x*(1-u)+((300-152*k)*sin(t*1.12)+200*k)*u,y*(1-u)+(145-25*k)*sin(2*t)*u,230*u];
   }
   const trails=candy.map((color,i)=>{
     const g=new THREE.PlaneGeometry(1,1,36,1);
@@ -337,6 +341,10 @@ export function flash() {
     }
     script.visible=t>10.3 && t<13.9;
     const [x,y,z]=fly(t);
+    const k=burst(t),age=t-14.7,spin=sin(PI*k);
+    book(age,(-159+28*cos(age*1.3))*k+x*(1-k),17*sin(age*1.6)*k-y*(1-k)+74*spin,352,
+      307*(k+.16*spin)*(1+.06*sin(age*2.1)),-.14+.2*cos(age*1.46),
+      1.68*(1-k)+.27*sin(age*1.8),.14+.113*sin(age*1.98)-spin*.48);
     const shape=ease(8.7,10.8,t);
     if (starShape!==shape || blink!==(t%3.8<.14)) {
       starShape=shape;
@@ -357,7 +365,10 @@ export function flash() {
       for(let j=0;j<=36;j++) {
         const q=j/36;
         const [tx,ty,tz]=fly(t-q*(.55+1.7*flight));
-        for(let k=0;k<=1;k++) p.setXYZ(j+37*k,tx,-ty+(3-i-k)*22*(1-q)-1100*fall*fall,tz-5-q*82);
+        const tie=k*ease(.27,1,q);
+        const px=tx+tie*(-159+28*cos(age*1.3)-tx);
+        const py=-ty+tie*(17*sin(age*1.6)+ty);
+        for(let edge=0;edge<=1;edge++) p.setXYZ(j+37*edge,px,py+(3-i-edge)*22*(1-q+.52*tie)-1100*fall*fall,tz-5-q*82);
       }
       p.needsUpdate=true;
     }
