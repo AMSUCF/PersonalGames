@@ -53,6 +53,8 @@ async function check(){
     await p.keyboard.press('g');
     await p.locator('#audienceCode img').evaluate(img=>img.decode());
     assert.equal(await p.locator('#audienceCode a').getAttribute('href'),publicGameURL);
+    assert(await p.locator('#audienceCode>div:last-child').evaluate(el=>el.scrollHeight<=el.clientHeight),
+      'Show the game address and directions without scrolling');
     await shot('game-qr');
     await p.keyboard.press('Escape');
     if(await p.evaluate(()=>!!filmAssets['play.html'])){

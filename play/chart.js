@@ -2,7 +2,9 @@ import {build,brushes,isEel,shortSea,longSea,copy,goals,pieces,mailCount,validGo
 import {btn,icon,find,all,go,ico,esc} from './ui.js';
 import {canCross} from './crossing.js';
 import {room,workInProgress} from './maker.js';
-import {swatch} from './voyage.js';
+import {swatch} from './creatures.js';
+import {readSyllabus,facultyThreat} from './faculty.js';
+import {chooseLetter} from './mail.js';
 import {field,rehearsal} from './testbed.js';
 
 function goalError(p){
@@ -73,8 +75,8 @@ export function chart(app,{wave=app.wave}){
   app.tools(-1,next);
   app.view.innerHTML=`<section class="bench designer" style="--accent:#8dffe0">
     <header class="briefing">
-      <div class="byline">${start?'Reply Tomorrow':complete?'Your first build':'Level editor'}</div>
-      <h1 dir="auto">${start?'Build your level':complete?'For '+esc(built.to):'Edit the sea'}</h1>
+      <div class="byline">${built.syllabus?'Humanities · Fall 2027':start?'Reply Tomorrow':complete?'Your first build':'Level editor'}</div>
+      <h1 dir="auto">${start?(built.syllabus?'Build a semester':'Build your level'):complete?'For '+esc(built.to):'Edit the sea'}</h1>
       <p class="how"></p>
     </header>
     <div class="sheet">
@@ -88,7 +90,7 @@ export function chart(app,{wave=app.wave}){
           ${ico('undoWave','undo','Undo wave edit')}
         </div>
       </div>
-      <div class="brushes">${[...brushes].map(kind=>btn('place'+kind,`<canvas width="46" height="40" aria-hidden="true"></canvas>${pieces[kind]}`,'chip')).join('')}</div>
+      <div class="brushes">${[...brushes].map(kind=>btn('place'+kind,`<canvas width="46" height="40" aria-hidden="true"></canvas>${built.syllabus&&kind==='m'?'Email':pieces[kind]}`,'chip')).join('')}</div>
       <div class="edit-label"><b>How do you win?</b><span id="mailTotal"></span></div>
       <div class="win-choices">${rules.map((rule,i)=>btn('goal'+i,rule,'chip',`title="${goals[i]}"`)).join('')}</div>
     </div>
@@ -131,8 +133,15 @@ export function chart(app,{wave=app.wave}){
         'Pass to leave this letter unread. Leave three unread to win.',
         'Jump to catch this letter. You need every one to win.'][p.goal]
     };
+    if(built.syllabus){
+      const goal=['Jump to answer the email or pass to leave it unread.',
+        'Pass to leave this email unread. Leave three unread to win.',
+        'Jump for this email. Catch every email to win.'][p.goal];
+      hints.m=whole?goal:'Tap the pencil to pick an AI dilemma. '+goal;
+    }
     find('.how').textContent=whole?hints[kind]:
       complete&&index===wave?'Play your crossing. Then see what an agent makes of it.':
+      start&&index===0&&kind==='s'&&built.syllabus?'Jump the squid. Pick an envelope to edit the AI dilemma inside.':
       start&&index===0&&kind==='s'?'Jump over the squid. Swap in a giant and try the same jump.':hints[kind];
     const count=build(p).course.length;
     find('#selected').innerHTML='Wave '+(index+1)+'<span> · '+pieces[kind]+'</span>';
@@ -166,14 +175,14 @@ export function chart(app,{wave=app.wave}){
     if(!revisit&&valid)app.persist(p,next);
   }
   function remember(i){
-    changes.push({course:p.course,ownSea:p.ownSea,messages:[...p.messages],i});
+    changes.push({course:p.course,ownSea:p.ownSea,messages:[...p.messages],syllabus:p.syllabus,i});
     if(changes.length>40)changes.shift();
   }
   // Keep each subject attached to its monster when an author rearranges
   // the course. The undo entry restores both the text and the selection.
   function change(key,i=panel.wave,to=i){
     const game=build(p);
-    const rows=[...game.course].map((kind,j)=>({kind,line:game.messages[j]||''}));
+    const rows=[...game.course].map((kind,j)=>({kind,line:game.messages[j]||'',code:game.syllabus?.[j]}));
     const row=rows[i];
     let n=i;
     if(key==='earlier'||key==='later'||key==='move'){
@@ -195,6 +204,7 @@ export function chart(app,{wave=app.wave}){
     }else return;
     remember(panel.wave);
     p.course=rows.map(r=>r.kind).join('');
+    if(p.syllabus)p.syllabus=readSyllabus(p.course,rows.map(r=>r.code||'-').join(''));
     p.messages=rows.map(r=>r.line);
     while(p.messages.length&&!p.messages.at(-1))p.messages.pop();
     p.ownSea=true;
@@ -202,6 +212,15 @@ export function chart(app,{wave=app.wave}){
   }
   function writeSubject(){
     const i=panel.wave,game=build(p);
+    if(game.syllabus&&game.course[i]==='m'){
+      return chooseLetter(app,i,game.syllabus[i],code=>{
+        if(code!==game.syllabus[i]){
+          remember(i);
+          p.syllabus=game.syllabus.slice(0,i)+code+game.syllabus.slice(i+1);
+          update(i);app.fx('stamp');
+        }
+      });
+    }
     const label=subject(game,i);
     if(!label)return;
     const fallback=subject({...game,messages:[]},i);
@@ -209,9 +228,12 @@ export function chart(app,{wave=app.wave}){
       <label>Wave ${i+1} · ${pieces[game.course[i]]}’s subject line
         <input id="subjectLine" value="${esc(label)}" placeholder="${esc(fallback)}" autocomplete="off" maxlength="22" dir="auto">
       </label>
-      <p>The player will see this message above the monster.</p>
+      ${game.syllabus?`<div class="suggestions">${[facultyThreat({...game,messages:[]},i)[0],
+        'AI plan due yesterday','DeanBot is typing…','Peer Reviewer 2.0','Unpaid AI training'].map(s=>btn('suggest',esc(s),'chip')).join('')}</div>`:
+        '<p>The player will see this message above the monster.</p>'}
       ${btn('setLine',icon('check')+'Put it at sea','primary')}
-    </div>`,key=>{
+    </div>`,(key,b)=>{
+      if(key==='suggest'){input.value=b.textContent;input.focus();input.select();return}
       if(key!=='setLine')return;
       const text=find('#subjectLine').value.trim();
       if(text!==label){
@@ -236,7 +258,7 @@ export function chart(app,{wave=app.wave}){
     if(key.startsWith('place')||['earlier','later','insert','remove','aim'].includes(key))return change(key);
     if(key==='undoWave'&&changes.length){
       const change=changes.pop();
-      p.course=change.course;p.ownSea=change.ownSea;p.messages=change.messages;
+      p.course=change.course;p.ownSea=change.ownSea;p.messages=change.messages;p.syllabus=change.syllabus;
       update(change.i);
     }
     if(key.startsWith('goal')){

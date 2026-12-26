@@ -92,7 +92,7 @@ export function titleScene(c,w,h,p){
   return (t,look)=>{
     const dx=look.x*4,dy=look.y*2;
     const y=sky(c,t,0,dx*.6);
-    island(c,x-dx,y+8,1.16*k,p.shore,t);
+    island(c,x-dx,y+8,1.16*k,p.shore,t,p.syllabus);
     const sx=w*(tall?.45:.67)+dx+sin(t*.62)*4;
     const sy=h*(tall?.81:.788)+3*cos(t*2.26)+dy;
     if(!tall)mailArc(c,sx,sy,k*.98,t);

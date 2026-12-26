@@ -1,4 +1,4 @@
-import {build,encode,spared,goals,shores} from './project.js';
+import {build,encode,spared,goals,port} from './project.js';
 import {all,find,esc,icon,btn} from './ui.js';
 import {star,seal,box,glow,heart,letter,sin,cos,round} from './art.js';
 import {coast,island,boat,foam} from './sea.js';
@@ -70,7 +70,7 @@ function keepsake(c,w,h,p){
     const shore=sky(c,t,.02*t,look.x*1.64);
     const float=sin(t*2.5);
     const x=w*(tall?.4:.661),y=shore+34*k+float*1.7;
-    island(c,w*(tall?.842:.874),shore+4,k*(tall?.8:1.15),p.shore,t);
+    island(c,w*(tall?.842:.874),shore+4,k*(tall?.8:1.15),p.shore,t,p.syllabus);
     foam(c,x-14*k,y+3*k,30*k,t,k);
     boat(c,x,y,k*(tall?1.36:1.56),t,p,float*.08);
     foam(c,x+32*k,y+7*k,17*k,t,k,false);
@@ -120,7 +120,7 @@ export function edition(app,{give=false,remix=false}){
     <div class="brief">
       <div class="kicker">${remix?'Your remix':p.kept||p.ownSea?'Your game is ready':'Agent edition'}</div>
       <h1 dir="auto">${p.kept||p.ownSea?'For '+esc(p.to):'Inbox Zero'}</h1>
-      <p>${esc(shores[p.shore])} &nbsp;·&nbsp; ${goals[p.goal]}</p>
+      <p>${esc(port(p))} &nbsp;·&nbsp; ${goals[p.goal]}</p>
       <div class="setout">
         ${btn('play',icon('controller')+'Play game','primary')}
         ${possible?btn('give',icon('share')+'Give game','secondary'):btn('fix','Fix crossing','secondary')}

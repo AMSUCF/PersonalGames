@@ -34,7 +34,7 @@ export function showCode(doc,game=false){
   img.alt=game?'Scan to play Reply Tomorrow':'Scan to open the speaker notes on your phone';
   url.prepend(img);
   const hint=doc.createElement('p');
-  hint.textContent=game?'Make a game for someone or try a sample crossing.':'Advance by hand, or start the phone timer when you start the film.';
+  hint.textContent=game?'Play a humanities professor tackling AI in 2027. Jump for emails to choose your replies.':'Advance by hand, or start the phone timer when you start the film.';
   box.append(url,hint);pane.append(box);
   pane.showModal();
 }

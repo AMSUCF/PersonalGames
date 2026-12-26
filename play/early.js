@@ -1,4 +1,4 @@
-import {turns,clamp,shores,winds,build} from './project.js';
+import {turns,clamp,ports,winds,build} from './project.js';
 import {find,btn,ico,icon,esc,drag,canvasFor,all} from './ui.js';
 import {line,box,glow,star,seal,points,sprite,cos,sin,mix,round,floor,TAU} from './art.js';
 import {coast,boat,island,foam} from './sea.js';
@@ -153,17 +153,18 @@ function cardScene(c,id,p){
   const sea=coast(w,h,0,.72,.7,.6);
   const y=sea(c,.9);
   if(id<0){
-    for(let j=0;j<3;j++)island(c,round(w*(j+.5)/3),y+8,.79,j,1.5);
+    for(let j=0;j<3;j++)island(c,round(w*(j+.5)/3),y+8,.79,j,1.5,p.syllabus);
   }else{
-    island(c,round(w*.62),y+10,1.15,id,2);
+    island(c,round(w*.62),y+10,1.15,id,2,p.syllabus);
     boat(c,round(w*.22),y+20,1.1,1,p);
     foam(c,41,y+19,21,0,1);
   }
   monochrome(c);
 }
 export function hypercard({p,app,layout,ready}){
+  const shores=ports(p);
   layout({
-    css:'hypercard',title:'Pick a port',intro:'Address the letter. Link to a port to set the current for the whole game.',
+    css:'hypercard',title:'Pick a port',intro:p.syllabus?'Address the final email. Link a campus stop to set the speed of the semester.':'Address the letter. Link to a port to set the current for the whole game.',
     stage:`<section class="mac">
       <div class="mac-title"><i></i><b id="cardTitle"></b><i></i></div>
       <div class="mac-body">

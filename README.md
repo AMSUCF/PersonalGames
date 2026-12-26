@@ -10,13 +10,29 @@ An **eight-minute** Three.js film for MLA 2027. A pixel heart passes through Log
 
 ## Play Reply Tomorrow
 
-Anastasia Salter made *The Unread Sea*, the original inbox game, during [Critical Making: Grammars, Hypertext, and Play in the Age of AI](https://anastasiasalter.net/unmaking/workshop/), a workshop she and Emily K. Johnson led at the University of Virginia. *Reply Tomorrow* invites you to make your own version for someone you know.
+It’s fall 2027. You’re a humanities professor. The campus AI detector has flagged *Beowulf* and the academic integrity office would like an earlier draft. Good luck tracking down Anonymous.
 
 [Open the playable essay](https://anastasiasalter.net/PersonalGames/play.html) or choose **Play game** above the film. The film pauses and keeps its place. Press **G** in the film to put the [game QR code](images/play-qr.svg) on the projector. This is separate from the speaker's **Phone notes** code.
 
-Choose **Play sample** to meet all six enemies on a twelve-wave crossing. **Make & play** opens your own level with nine waves. Press **Play level** to take the helm immediately, or **Play all** to test the waves one move at a time. Select a result tile to revise that wave.
+Choose **Play semester**, pick a workload and press **Start term**. Turn on **Step mode** first if you’d like the boat to wait for each move.
 
-Try a jump over the first squid. Swap in a giant and try that same jump. Give a monster a subject line with the pencil in its speech bubble. Drag a creature onto a wave to replace it. Drag that tile to another position or use **←** and **→** above the palette to move the monster and its words together. **+** and **−** change the length of a level from three to twelve waves. Older links keep their original courses, including the fifteen-wave version.
+| Workload | In your inbox | Power |
+|---|---|---|
+| Teaching | False accusations, a memoir in corporate prose and a bot that thinks sonnets need six more lines | **Cite** turns monsters into outgoing mail. |
+| Research | A suspicious Woolf citation, consent to train on private interviews and a transcript that erases code-switching | **Redact** protects your boat. |
+| Service | AI meeting minutes, a paywall at midterms and a very power-hungry sustainability dashboard | **Reply all** pulls in nearby mail. |
+
+Each semester has twelve weeks and three emails. **Jump for an envelope** to pause the action and read it. Choose a reply with the buttons or press **1** or **2**. The picture shows what your answer brings to sea. Appeal the *Beowulf* verdict and you’ll need to dash through the paperwork crab. Offer office hours and coast past a sleeping puffer while you wait for Anonymous.
+
+**Reply tomorrow** or **Escape** files the email without a follow-up. Let the envelope drift past to leave it unread. Open **Semester report** after a run to see what happened. Reach finals, answer one last question and choose **Next term** to try a different workload.
+
+Anastasia Salter made *The Unread Sea*, the original inbox game, during [Critical Making: Grammars, Hypertext, and Play in the Age of AI](https://anastasiasalter.net/unmaking/workshop/), a workshop she and Emily K. Johnson led at the University of Virginia.
+
+### Build a semester
+
+Choose **Make a game** for a nine-wave starting level or **Remix** on any semester. Select an envelope and tap the pencil to pick one of nine campus dilemmas and preview both replies. The player gets the final say. Each reply adds an encounter to that week and preserves the rest of your course. Use **Play level** to take the helm or **Play all** to rehearse one move at a time.
+
+Try a jump over the first squid. Swap in a giant and try that same jump. Give a monster a subject line with the pencil in its speech bubble. Drag a creature onto a wave to replace it. Drag that tile to another position or use **←** and **→** above the palette to move the monster and its words together. **+** and **−** change the length of a level from three to twelve waves. Older links keep their original mail, courses and timing.
 
 | At sea | How to get past it |
 |---|---|
@@ -32,13 +48,13 @@ Jump for a heart to restore a life. A letter can be a prize or something you nee
 | Tool | What changes at sea |
 |---|---|
 | Logo | The turtle draws the seal on the spell button and the letter. Smaller turns add squares and make the spell last longer. |
-| HyperCard | Address the letter and link to a port. Each port sets a different current and crossing time. |
+| HyperCard | Address the letter and link to Faculty Pier, Library Bay or Senate Quay. Each port sets a different current and crossing time. |
 | Flash | Drag the gold keyframe on the sea. Skim clears a squid. Spring also clears a giant. |
 | Adventure Game Studio | A path through the crates brings a cat aboard. It saves the first heart you would lose and one more for every heart on the path. |
 | Inform 7 | Write a verb on the boat’s action button. Make it turn monsters into outgoing mail, protect the hull or pull in letters. |
 | Twine | Edit linked passages and read both replies on the stamped letter that arrives at shore. |
 | Bitsy | Draw an 8 × 8 character, fly it on the boat and recolor the sea. |
-| Agentic coding | Let a simulated agent remake the crossing as *Inbox Zero*. Try the same wave in both versions and choose which parts to keep. |
+| Agentic coding | Let a simulated agent turn the semester into *Inbox Zero*. The mail is worth points and the people asking for help disappear. Restore **Semester** to bring their questions back. |
 
 After Bitsy, **Play mine** runs the full game. **Keep mine** goes straight to the gift screen. **Try agent** hands a copy to the simulated coding agent. The comparison opens with your own creative choices selected. Pick **Agent’s game** to try its version, then bring back any part of yours. If the revised sea has too many giants for the boat to survive, you can change the route or raise the jump before giving the game away.
 
@@ -59,7 +75,7 @@ Drag the sea left or right, or hold **← / →** or **A / D**. Moving forward m
 - **Game + tools** includes a **Remix** button and the workshops. The saved HTML also opens in Twine 2 via **Library → Import**. Twine reads the letter as three linked Harlowe passages. The browser version holds the full crossing and editor. Publishing a new file from Twine gives you the letter on its own.
 - **Game only** keeps the crossing and two endings. Its HTML omits the workshops and Twine map. This choice controls which editing interface you give someone. The file and URL remain readable.
 
-The game runs as a static website with no build step, external libraries or model calls. `play/project.js` holds the saved state and the fields each tool contributes. `play/chart.js` edits the route and win condition. `play/testbed.js` rehearses single waves and the whole course with the same movement, collisions and verb rules in `play/crossing.js` that the gift runs. Existing links from the fifteen-wave version keep their original sequence and timing. `play/map.js` writes the Twine story, and `play/pack.js` assembles self-contained games from the same modules used on the web.
+The game runs as a static website with no build step, external libraries or model calls. `play/faculty.js` holds the semesters, emails and consequences. `play/mail.js` shows the letters and builds the report. `play/project.js` holds the saved state and the fields each tool contributes. `play/chart.js` edits the route and win condition. `play/testbed.js` rehearses single waves and the whole course with the same movement, collisions and verb rules in `play/crossing.js` that the gift runs. `play/map.js` writes the Twine story, and `play/pack.js` assembles self-contained games from the same modules used on the web.
 
 
 ## Present from a phone
@@ -119,9 +135,9 @@ node tools/notes.cjs Speaker-Notes.pdf
 node tools/check-reader.cjs Phone-Notes.html
 ```
 
-The third argument to `tools/offline.py` embeds the game in the screening file. Omit it for a link to the published version. The optional sample from `tools/game.cjs` is a ready-to-play example that can also be imported into Twine.
+The third argument to `tools/offline.py` embeds the game in the screening file. Omit it for a link to the published version. The optional sample from `tools/game.cjs` opens directly on the workload picker. Import it into Twine to edit the Teaching finale.
 
-With the HTTP server running, use `node tools/check-game.cjs Reply-Tomorrow.html` to test moving waves, changing an eel’s aim, rehearsing all six enemies, steering by touch and keyboard, switching play modes, trying the agent’s draft, undoing an edit, giving both editions and reading both endings. To also test importing the result in Twine, set `TWINE_WEB` to the unpacked `web` directory of the [Twine 2.12.1 web release](https://github.com/klembot/twinejs/releases/tag/2.12.1). This uses a fresh browser context with local files only.
+With the HTTP server running, use `node tools/check-game.cjs Reply-Tomorrow.html` to test replies, follow-up encounters, deferrals, semester reports, editing, all six enemies, touch and keyboard controls, the simulated agent, sharing and both endings. To also test importing the result in Twine, set `TWINE_WEB` to the unpacked `web` directory of the [Twine 2.12.1 web release](https://github.com/klembot/twinejs/releases/tag/2.12.1). This uses a fresh browser context with local files only.
 
 To export the animation at 1920 × 1080 and 24 fps. The default render contains 11,520 frames. The assembly step adds chapters and the original `film/score.m4a` once. It also accepts multiple adjacent silent reels in chronological order.
 

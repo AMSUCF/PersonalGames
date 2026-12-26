@@ -1,11 +1,13 @@
 import {helm} from './helm.js';
 import {publicGame} from './shell.js';
 import {Crossing,airtime,castTime,recharge,envelopeY,height,speed,diveDepth,moveFor,safeText,hitText} from './crossing.js';
-import {build,spared,cats,shores,spells,clamp,saves,pieceName,subject as subjectLine} from './project.js';
+import {build,spared,cats,port,spells,clamp,saves,pieceName,semester,subject as subjectLine} from './project.js';
+import {terms,letterAt,facultyThreat} from './faculty.js';
+import {campusMail,transcript,reportButton,report} from './mail.js';
 import {esc,btn,ico,icon,find,all,go,local} from './ui.js';
 import {box,oval,star,seal,glow,letter,heart,cat,sin,cos,round,mix,TAU,abs} from './art.js';
 import {coast,island,boat,foam} from './sea.js';
-import {beast,creatureTile,enemy,labelHeight,bell,wake,shards,riseAt} from './creatures.js';
+import {beast,swatch,enemy,labelHeight,bell,wake,shards,riseAt} from './creatures.js';
 
 function instructions(p,length=p.course.length){
   const level=p.course.slice(0,length);
@@ -13,6 +15,7 @@ function instructions(p,length=p.course.length){
   const letters=level.replace(/[^m]/g,'').length;
   if(p.goal===1)return 'Leave at least three letters unread.';
   if(p.goal===2)return letters===1?'Jump to catch the one letter at sea.':'Jump to catch all '+letters+' letters.';
+  if(p.syllabus)return letters?'Reach finals. Jump for email to choose your replies.':'Make it to finals with a heart to spare.';
   if(!threats)return 'A calm sea. Bring your letter to shore.';
   return 'Carry your letter past '+threats+(threats===1?' monster.':' monsters.');
 }
@@ -27,25 +30,30 @@ export function track(p,interactive=true,trial=false){
   const columns=interactive&&n>9?Math.ceil(n/2):n;
   return `<div style="--cols:${n};--rowsize:${columns}" class="waveTrack ${n>9?'long':trial?'trial':''}${n<7?' short':''}" role="${interactive?'group':'img'}" aria-label="Your waves">${tiles.join('')}</div>`;
 }
-export function swatch(c,kind){
-  c.clearRect(0,0,46,40);c.imageSmoothingEnabled=false;
-  if(kind==='m')letter(c,23,20,2.28,2);
-  else if(kind==='h')heart(c,7,8,4);
-  else creatureTile(c,kind);
+export function revealFollowup(e){
+  const tile=find('.waveTrack').children[e.id];
+  swatch(find('canvas',tile).getContext('2d'),e.kind);
+  tile.dataset.kind=e.kind;
+  tile.title='Reply · '+pieceName(e.kind)+' · '+e.subject;
+  if(tile.tagName==='BUTTON')tile.setAttribute('aria-label',tile.title);
+  tile.classList.add('followup');
+  delete tile.dataset.outcome;
+  find('.badge',tile)?.remove();
 }
 export function paintWaves(p){
   const el=find('.waveTrack');
   all('.tile',el).forEach((tile,i)=>{
-    const kind=p.course[i],label='Wave '+(i+1)+' · '+pieceName(kind);
+    const kind=p.course[i],label='Wave '+(i+1)+' · '+pieceName(kind)+(letterAt(p,i)?' · '+letterAt(p,i).title:'');
     if(tile.dataset.kind!==kind)swatch(find('canvas',tile).getContext('2d'),kind);
     if(tile.dataset.outcome){
       delete tile.dataset.outcome;
       find('.badge',tile).remove();
     }
     tile.dataset.kind=kind;tile.title=label;
+    tile.classList.remove('followup');
     if(tile.tagName==='BUTTON')tile.setAttribute('aria-label',label);
   });
-  if(el.getAttribute('role')==='img')el.setAttribute('aria-label','Waves in order. '+Array.from(p.course.slice(0,el.childElementCount),pieceName).join(', '));
+  if(el.getAttribute('role')==='img')el.setAttribute('aria-label',all('.tile',el).map(t=>t.title).join(', '));
 }
 // A result stays on its own tile until the player picks a different test.
 // A missed envelope is only a mistake if the author required every letter.
@@ -132,7 +140,7 @@ export function ocean(c,w,h,p,run,rest=false,rehearsal=false){
     if(departure>0&&!rehearsal&&!rest)island(c,round(w*.113*departure-(1-departure)*99),horizon+5,k*.81,2,t);
     if(rest||landing>0||rehearsal){
       const x=rest?w*.894:rehearsal?w*.84:mix(w+80,w*.744,landing);
-      island(c,x,horizon+7,k*(rehearsal?.76:tall?1.05:.99),p.shore,t);
+      island(c,x,horizon+7,k*(rehearsal?.76:tall?1.05:.99),p.shore,t,p.syllabus);
     }
     // Background swells roll under the hull.
     for(let j=0;j<3;j++){
@@ -263,22 +271,26 @@ function help(step){
 }
 export function gift(app,options){
   const p=build(options.project),sample=options.sample;
+  const selected=options.term??0;
   const run=new Crossing(p,{trial:options.trial});
   if(options.made||options.original||options.trial)app.bar('',ico('exit','back',mLabel(options)));
   else app.bar('',app.watch());
-  const label=options.trial?'First draft · 11 second test':sample?'A sample crossing':options.original?'Your game for '+p.to:p.kept||p.ownSea?'A game for '+p.to:'Agent edition';
+  const label=options.trial?'First draft · 11 second test':sample?'Humanities professor · 12 weeks':options.original?'Your game for '+p.to:p.kept||p.ownSea?'A game for '+p.to:'Agent edition';
   app.view.innerHTML=`<div class="voyage-intro">
-    <div class="brief">
+    <div class="brief ${sample?'termBrief':''}">
       <div class="kicker">${esc(label)}</div>
-      <h1>${options.trial?'Inbox Zero':esc(!p.kept&&!p.ownSea?'Inbox Zero':shores[p.shore])}</h1>
-      <p>${instructions(p,run.events.length)}</p>
+      <h1>${sample?'Fall 2027':!p.kept&&!p.ownSea?'Inbox Zero':esc(port(p))}</h1>
+      ${sample?`<div class="termPicker" role="group" aria-label="Choose your workload">${terms.map(({name},i)=>
+        btn('term'+i,name,'chip','aria-pressed="'+(i===selected)+'"')).join('')}</div>
+        <p class="termHook" aria-live="polite">${esc(terms[selected].hook)}</p>`:'<p>'+instructions(p,run.events.length)+'</p>'}
       ${track(p,false,options.trial)}
       <div class="skills">
-        <div>${icon('arrow')}<span><b>Jump</b> ${p.arc} px <kbd>↑</kbd> &nbsp; <b>Dive</b> <kbd>↓</kbd> &nbsp; <b>Dash</b> <kbd>Z</kbd></span></div>
-        ${saves(p)?`<div>${icon('heart')}<span>${cats[p.cat]} can save you ${saves(p)===1?'once':saves(p)+' times'}.</span></div>`:''}
+        ${sample?`<div>${icon('mail')}<span><b>Jump for email.</b> Your reply picks the next encounter.</span></div>`:
+          `<div>${icon('arrow')}<span><b>Jump</b> ${p.arc} px <kbd>↑</kbd> &nbsp; <b>Dive</b> <kbd>↓</kbd> &nbsp; <b>Dash</b> <kbd>Z</kbd></span></div>`}
+        ${!sample&&saves(p)?`<div>${icon('heart')}<span>${cats[p.cat]} can save you ${saves(p)===1?'once':saves(p)+' times'}.</span></div>`:''}
         <div>${icon('sun')}<span><b>${esc(p.word)}</b> <kbd>X</kbd> · ${spells[p.effect].toLowerCase()}</span></div>
       </div>
-      <div class="setout">${go(options.trial?'Test draft':'Set sail','sail')}
+      <div class="setout">${go(options.trial?'Test draft':sample?'Start term':'Set sail','sail')}
         ${btn('step','Step mode','chip',`aria-pressed="${!!app.settings.step}"`)}
       </div>
       <p class="step-hint">${help(app.settings.step)}</p>
@@ -286,6 +298,12 @@ export function gift(app,options){
     <div class="bottom-note">${options.trial?'The agent chose the rules. Test them before you revise.':options.original?'':source(app,options)}</div></div>`;
   paintWaves(p);
   function act(key,b){
+    if(sample&&key.startsWith('term')){
+      const term=Number(key.at(-1));
+      app.show('gift',{...options,project:semester(term),term,instant:true});
+      find('[data-act='+key+']').focus({preventScroll:true});
+      return;
+    }
     if(key==='sail')app.show('voyage',options);
     if(key==='remix')app.start(options.project,true);
     if(key==='edit'||key==='exit')backTo(app,options);
@@ -314,7 +332,7 @@ export function voyage(app,opts){
   app.bar('',ico('pause','pause','Pause game'));
   find('#bar .brand').outerHTML=`<div role="img" class="lives" aria-label="3 lives">${icon('heart').repeat(3)}</div>`;
   const control=(id,symbol,label,k,cls='secondary')=>btn(id,icon(symbol)+label+' <kbd>'+k+'</kbd>',cls);
-  app.view.innerHTML=`<h1 class="sr">Cross the Unread Sea</h1>
+  app.view.innerHTML=`<h1 class="sr">${p.syllabus?'Humanities, fall 2027':'Cross the Unread Sea'}</h1>
     ${track(p,false,opts.trial)}
     <div class="course" role="progressbar" aria-label="Distance across the sea" aria-valuenow="0"><span id="distance"></span></div>
     <div class="objective" role="status"></div>
@@ -351,8 +369,8 @@ export function voyage(app,opts){
   }
   function update(){
     find('.rescues').textContent=run.rescues?cats[p.cat]+' × '+run.rescues:'';
-    const label=p.goal===1?'Unread':p.goal===2?'Inbox':'Letters';
-    const obj=p.goal===0?opts.practice?'Reach shore':'Reach '+shores[p.shore]:p.goal===1?'Let three pass':'Catch every letter';
+    const label=p.goal===1?'Unread':p.syllabus?'Email':p.goal===2?'Inbox':'Letters';
+    const obj=p.goal===0?p.syllabus?'Reach finals':opts.practice?'Reach shore':'Reach '+port(p):p.goal===1?'Let three pass':'Catch every letter';
     find('.objective').innerHTML=`<b>${obj}</b>`+(run.max?`<span>${label} &nbsp;${p.goal===1?run.unread:run.caught} / ${run.max}</span>`:'');
     const lives=find('.lives');
     lives.setAttribute('aria-label',run.life+(run.life===1?' life':' lives'));
@@ -360,7 +378,20 @@ export function voyage(app,opts){
   }
   update();
   const names={jump:'Jump',dive:'Dive',dash:'Dash',spell:p.word,pass:'Pass'};
-  const ahead=e=>(e.mail?'Envelope':pieceName(e.kind))+' ahead';
+  const ahead=e=>(e.mail?'Envelope':pieceName(e.kind))+(e.follow?' · Reply':' ahead');
+  function openLetter(e,note){
+    input.clear();
+    // The clock stops under the open letter. A reply replaces this message
+    // before play resumes, while a deferral leaves it on screen.
+    say('Filed for future you.');
+    campusMail(app,note,e.id,run.step,choice=>{
+      const follow=run.reply(e,choice);
+      if(!follow)return;
+      revealFollowup(follow);
+      say(follow.subject);
+      app.fx('stamp');
+    });
+  }
   function emit(key,e){
     if(key==='end'){
       ending=at+.64;return;
@@ -379,7 +410,11 @@ export function voyage(app,opts){
     }
     const effect={repair:'catch',full:'catch',drift:'tap',hit:'splash',rescue:'catch',skip:'tap',safe:'tap',pass:'tap',star:'catch',peace:'spell'};
     app.fx(effect[key]||key);
-    if(key==='safe'||key==='break')say(safeText[e.kind]);
+    if(key==='catch'&&letterAt(p,e.id)){
+      openLetter(e,letterAt(p,e.id));
+    }else if(e?.follow&&['safe','break','repair','full','star','peace'].includes(key)){
+      say(e.punchline,1.65);
+    }else if(key==='safe'||key==='break')say(facultyThreat(p,e.id)?.[1]||safeText[e.kind]);
     else if(key==='spell')say(p.word+'!',.5);
     else if(key==='hit')say('−1 ♥ · '+hitText[e.kind],1.2);
     else if(key==='rescue')say(cats[p.cat]+' saves you!');
@@ -398,6 +433,7 @@ export function voyage(app,opts){
     paused=true;input.clear();
     app.dialog('Paused',`<p>${instructions(p,run.events.length)}</p>
       <p>${help(run.step)}</p>
+      ${p.syllabus&&run.max?'<p>Catch an email to answer it. Your reply adds a challenge to that week. Choose Reply tomorrow to file it without a follow-up.</p>':''}
       <p>Jump over squid. Dive under rays. Dash through crabs. Let puffers sleep. Jump low bolts and dive under high ones. A giant needs a high jump or a shield.</p>
       ${power.hidden?'':`<p><strong>${esc(p.word)}</strong> · ${spells[p.effect]} for ${castTime(p).toFixed(1)} seconds. Recharges in six seconds.</p>`}
       <div class="stack">${btn('continue','Resume','primary')}
@@ -429,7 +465,7 @@ export function voyage(app,opts){
     }
     const trouble=run.life?run.events.find(e=>e.out===(p.goal===1?'caught':'unread')):
       run.events.findLast(e=>e.out==='hit');
-    const tally={unread:run.unread,caught:run.caught,life:run.life,win:run.win,
+    const tally={unread:run.unread,caught:run.caught,life:run.life,win:run.win,mail:transcript(p,run.events),
       saves:saves(p)-run.rescues,wave:run.win?undefined:trouble?.id,uses:run.uses};
     const review=!run.win||opts.practice;
     if(review)tally.results=run.events;
@@ -438,7 +474,10 @@ export function voyage(app,opts){
   function cues(){
     const next=run.next,remaining=run.remaining();
     subject.hidden=!next?.subject||remaining>1.78||remaining<.43;
-    if(!subject.hidden&&subject.textContent!==next.subject)subject.textContent=next.subject;
+    if(!subject.hidden&&(subject.textContent!==next.subject||subject.dataset.mail!==String(!!next.mail))){
+      subject.textContent=next.subject;
+      subject.dataset.mail=!!next.mail;
+    }
     const move=moveFor(run),timing=run.cue;
     const close=timing<.25&&timing>-.14;
     if(!run.step){
@@ -483,7 +522,7 @@ export function voyage(app,opts){
     markWave(run.next?.id);
     if(run.time>=textTime)msg.classList.remove('shown');
     cues();
-    const percent=clamp(run.progress/run.duration*100,0,100);
+    const percent=clamp(run.fraction*100,0,100);
     distance.style.width=percent+'%';
     const progress=distance.parentElement;
     if(progress.getAttribute('aria-valuenow')!==String(Math.floor(percent))){
@@ -498,7 +537,7 @@ function destination(c,w,h,p){
   const sky=coast(w,h,p.palette,portrait?.75:.646,portrait?.3:.674,k*1.15);
   return t=>{
     const y=sky(c,t);
-    island(c,w*.844,y+7,1.34*k,p.shore,t);
+    island(c,w*.844,y+7,1.34*k,p.shore,t,p.syllabus);
     const x=w*(portrait?.38:.674);
     const b=y+35*k+sin(1.5*t)*2;
     boat(c,x,b,k*1.34,t,p,.033*sin(t*2));
@@ -527,12 +566,16 @@ export function lost(app,opts){
       ${track(p,author)}
       <div class="setout">${win?go(app.save.next?'Keep making':'Make a shield','workshop')+btn('retry','Sail again','secondary'):
         go('Try again','retry')+btn('paced','Play at my pace','secondary')}</div>
-      <div class="retryRow">${revise?btn('repair',icon('edit')+'Edit wave '+(wave+1),'chip'):''}${btn('exit',icon('back')+mLabel(opts),'chip')}${opts.made||opts.original?'':source(app,opts)}</div>
+      <div class="retryRow">${revise?btn('repair',icon('edit')+'Edit wave '+(wave+1),'chip'):''}${reportButton(opts.tally)}${btn('exit',icon('back')+mLabel(opts),'chip')}${opts.made||opts.original?'':source(app,opts)}</div>
     </div></div>`;
   paintWaves(p);
-  opts.tally.results.forEach(e=>scoreWave(p,e));
+  opts.tally.results.forEach(e=>{
+    if(e.follow)revealFollowup(e);
+    scoreWave(p,e);
+  });
   markWave(wave);
   return {background:(c,w,h)=>destination(c,w,h,p),act(key){
+    if(key==='report')report(app,opts.tally.mail);
     if(key==='repair')app.show('chart',{wave});
     if(author&&key.startsWith('wave'))app.show('chart',{wave:Number(key.slice(4))});
     if(key==='workshop'&&opts.practice)app.show('tool',{i:app.save.next});
@@ -555,7 +598,7 @@ export function postcard(p,answer,tally){
   const branch=answer===0||answer===1;
   const links=p.choices.map(([label],i)=>btn('choice'+i,esc(label)+icon('next'),'replyLink')).join('');
   return `<article class="post">
-      <div class="postTop"><span>${esc(shores[p.shore])}</span><span>${spared(p,3)?esc(cats[p.cat])+' Post':p.kept?'Sea Post':'Inbox Zero'}</span></div>
+      <div class="postTop"><span>${p.syllabus?'Finals · Fall 2027':esc(port(p))}</span><span>${spared(p,3)?esc(cats[p.cat])+' Post':p.kept?'Sea Post':'Inbox Zero'}</span></div>
       <canvas class="postmark" width="120" height="120" aria-hidden="true"></canvas>
       <h1>For ${esc(p.to)},</h1>
       <p>${esc(branch?p.choices[answer][1]:p.question)}</p>
@@ -574,10 +617,10 @@ export function arrival(app,opts){
   const p=build(opts.project);
   app.bar('',app.watch());
   const branch=opts.page===0||opts.page===1;
-  const more=btn('again','Sail again','chip')+source(app,opts);
+  const more=btn('again',opts.sample?'Next term':'Sail again','chip')+source(app,opts);
   app.view.innerHTML=`<div class="inbox">
     ${postcard(p,opts.page,opts.tally)}
-    <div class="arrivalActions">${branch?more:opts.original?source(app,opts):''}
+    <div class="arrivalActions">${reportButton(opts.tally)}${branch?more:opts.original?source(app,opts):''}
     ${branch&&opts.made?btn('give',icon('share')+'Give game','primary small'):''}
     ${branch&&!opts.original&&!opts.made&&!opts.editable?"<a class='control make-own' href='"+publicGame+"' target='_blank' rel='noopener'>Make your own</a>":''}</div>
     </div>`;
@@ -585,12 +628,16 @@ export function arrival(app,opts){
   return {background:(c,w,h)=>destination(c,w,h,p),enter(){
     app.fx(branch?'turn':'stamp');
   },act(key){
+    if(key==='report')report(app,opts.tally.mail);
     if(key.startsWith('choice'))app.show('letter',{...opts,page:Number(key.slice(-1))});
     if(key==='back')app.show('letter',{...opts,page:null});
     if(key==='agent')app.show('agent');
     if(key==='edit')backTo(app,opts);
     if(key==='remix')app.start(opts.project,true);
-    if(key==='again')app.show('gift',{...opts,page:null});
+    if(key==='again'){
+      const term=((opts.term||0)+1)%terms.length;
+      app.show('gift',opts.sample?{project:semester(term),term,editable:true,sample:true}:{...opts,page:null});
+    }
     if(key==='give')app.show('edition',{give:true});
   }};
 }

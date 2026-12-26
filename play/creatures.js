@@ -1,11 +1,17 @@
 // Each creature has one drawing for the editor, the sea and its wave tile.
 // Art is painted at integer resolution before it is tilted or scaled.
-import {box,oval,line,glow,star,cat,pixel,sin,cos,round,abs,mix,TAU} from './art.js';
+import {box,oval,line,glow,star,cat,pixel,sin,cos,round,abs,mix,TAU,letter,heart} from './art.js';
 import {stamp,giant,monster,foam} from './sea.js';
 import {isEel,palettes,spared,clamp} from './project.js';
 import {diveDepth} from './crossing.js';
 
 const ink='#191333',white='#fffbd4',gold='#ffdf55',rose='#fe6577';
+export function swatch(c,kind){
+  c.clearRect(0,0,46,40);c.imageSmoothingEnabled=false;
+  if(kind==='m')letter(c,23,20,2.28,2);
+  else if(kind==='h')heart(c,7,8,4);
+  else creatureTile(c,kind);
+}
 function eye(c,x,y,shut=false,left=false){
   if(shut){
     line(c,ink,x-3,y-1,x-1,y+1,2);line(c,ink,x,y+1,x+2,y-1,2);
@@ -194,7 +200,7 @@ export function riseAt(e,run){
   return 0;
 }
 export function labelHeight(kind){
-  return {r:72,b:70,s:37,c:62,p:35,e:38,E:69}[kind]||42;
+  return {r:72,b:70,s:37,c:62,p:35,e:38,E:69,m:84,h:84}[kind]||42;
 }
 function wall(c,t,near){
   c.save();c.globalAlpha=.36+.64*near;

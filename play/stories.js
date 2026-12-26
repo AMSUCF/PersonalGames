@@ -5,7 +5,7 @@ import {box,pixel,sin,round,floor} from './art.js';
 
 export function twine({p,app,layout,ready}){
   layout({
-    css:'twine',title:'Write the ending',intro:'Edit the passages. Follow a link to read what arrives on shore.',
+    css:'twine',title:'Write the ending',intro:p.syllabus?'Write the last email of the term. Follow a link to read each reply.':'Edit the passages. Follow a link to read what arrives on shore.',
     stage:`<div class="passages">
       <div class="rootNode">
         ${btn('edit0',`<b>${icon('mail')} Arrival ${icon('edit')}</b><span id="prompt"></span>`,'passage')}

@@ -1,7 +1,8 @@
 // Run with "node tools/check-crossing.mjs". No DOM or clock mocks needed.
 import assert from 'node:assert/strict';
 import {Crossing,moveFor,helmMin,helmMax,airtime,bounds,height,probe,castTime,canCross,waves} from '../play/crossing.js';
-import {allTools,build,copy,decode,encode,example,fields,stock,validate,subject,legacyCourse,agentCourse,starterCourse,sample,saves,validGoal} from '../play/project.js';
+import {allTools,build,copy,decode,encode,example,fields,stock,validate,subject,legacyCourse,agentCourse,starterCourse,sample,semester,saves,validGoal} from '../play/project.js';
+import {cases,terms,letterAt} from '../play/faculty.js';
 
 function solve(p,policy,extra={}){
   const run=new Crossing(p,{step:true,...extra});
@@ -234,4 +235,48 @@ for(const bad of ['zzzzzzzzz','ms','ms'.repeat(7),'s'.repeat(13),'bad',{},[],fal
 }
 const v1=copy(classic);delete v1.course;delete v1.ownSea;
 assert.deepEqual(decode(Buffer.from(JSON.stringify([1,1,v1])).toString('base64url')).project,classic);
+
+// Every combination of replies uses the regular collision rules, including
+// on a fast current. A reply can't cost mail credit or displace a later wave.
+const tried=new Set();
+for(const [index,term] of terms.entries()){
+  const project=semester(index);
+  assert.equal(project.syllabus.replaceAll('-',''),term.ids);
+  assert.deepEqual(decode(encode(project,false)).project,project);
+  assert(!build({...project,ownSea:false}).syllabus);
+  for(const shore of [0,1,2])for(let branch=0;branch<8;branch++){
+    const p={...project,shore,goal:2,cat:-1};
+    const before=copy(p);
+    let letters=0;
+    const run=new Crossing(p,{step:true,emit(key,e){
+      if(key!=='catch')return;
+      const choice=(branch>>letters++)&1;
+      const expected=letterAt(p,e.id).replies[choice];
+      const position=run.fraction;
+      assert(!run.reply(e,-1));
+      const next=run.reply(e,choice);
+      assert(!run.reply(e,choice));
+      assert.equal(run.fraction,position);
+      assert.equal(next,run.next);
+      assert.equal(next.kind,expected[1]);
+      const later=run.events[run.events.indexOf(next)+1];
+      assert(!later||later.at-next.at>3.54);
+      assert.equal(next.subject,expected[2]);
+      tried.add(p.syllabus[e.id]+choice);
+    }});
+    while(!run.done){
+      run.tick(10);
+      if(!run.done)assert(run.action(moveFor(run)));
+    }
+    assert(run.win&&!run.hits,term.name+' replies '+branch);
+    assert.equal(letters,3);
+    assert.equal(run.max,run.caught);
+    assert.equal(run.events.filter(e=>!e.follow).map(e=>e.kind).join(''),project.course);
+    assert.deepEqual(p,before);
+  }
+}
+assert.equal(tried.size,Object.keys(cases).length*2);
+assert.equal(validate({...sample,syllabus:'<INVALID>'}).syllabus,sample.syllabus);
+assert(!validate(example).syllabus);
+console.log('Nine campus emails, 18 responses, three ports and all 72 semester paths passed.');
 console.log(count+' jump and collision pairs, steering, dive reversals, six enemies, authored waves, three goals, spells, saves, port speeds, old links and 512 gift variants passed.');

@@ -4,7 +4,7 @@
 import {storyData} from './map.js';
 import {encode} from './project.js';
 
-const runtime=['art','sea','creatures','helm','ui','project','crossing','voyage','shell','lite'];
+const runtime=['art','sea','creatures','helm','ui','project','faculty','mail','crossing','voyage','shell','lite'];
 const workshop=['title','main','chart','testbed','maker','early','worlds','stories','agent','edition','pack','map'];
 const modulePath=name=>'play/'+name+'.js';
 const encoder=new TextEncoder(),decoder=new TextDecoder();
@@ -30,7 +30,7 @@ export async function collect(load){
     (all,path)=>'url('+dataURL('font/woff2',files[path])+')');
   return {template:read('play.html'),css,modules,licenses:read('fonts/OFL.txt')};
 }
-export function bundle(source,project=null,editable=true){
+export function bundle(source,project=null,editable=true,sample=false){
   const {css,modules,template,licenses}=source;
   const game=project?encode(project,editable):'';
   const imports=editable?modules:Object.fromEntries(runtime.map(modulePath).map(path=>[path,modules[path]]));
@@ -40,7 +40,7 @@ export function bundle(source,project=null,editable=true){
     project&&editable?storyData(project):'',
     '<script id="licenses" type="text/plain">'+licenses+'</script>',
     shell?'<script id="game-shell" type="text/plain">'+shell+'</script>':'',
-    '<script>window.offlineGame=true;window.giftGame="'+game+'";window.playOnly='+(!editable)+'</script>',
+    '<script>window.offlineGame=true;window.giftGame="'+game+'";window.playOnly='+(!editable)+';window.sampleGame='+sample+'</script>',
     '<script type="importmap">'+JSON.stringify({imports})+'</script>',
     '<script type="module">import "'+main+'";</script>'
   ].join('\n');

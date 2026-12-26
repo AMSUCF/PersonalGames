@@ -1,3 +1,5 @@
+import {terms,syllabus,readSyllabus,letterAt,facultyThreat} from './faculty.js';
+
 // The things a writer can change. A project is data, never executable input.
 export const tools=[
   ['Logo',1967,'turtle',24],['HyperCard',1987,'cards',54],
@@ -5,7 +7,10 @@ export const tools=[
   ['Inform 7',2006,'book',154],['Twine',2009,'links',186],
   ['Bitsy',2017,'cat',218],['Agentic coding',2025,'agent',270]
 ];
-export const shores=['Lantern Point','Moon Bay','Starfall Pier'];
+const shores=['Lantern Point','Moon Bay','Starfall Pier'];
+const campus=['Faculty Pier','Library Bay','Senate Quay'];
+export const ports=p=>p.syllabus?campus:shores;
+export const port=p=>ports(p)[p.shore];
 export const cats=['Marmalade','Inkwell','Button'];
 export const verbs=['Wonder','Hush','Gather'];
 export const spells=['Turn monsters into letters','Sail through danger','Pull in nearby mail'];
@@ -22,7 +27,7 @@ export const sprites=['003c7edbff666699','0042667e5a7e2c24','0066ffff7e3c1800','
 // Links made before the level editor retain their original 15-wave course.
 export const legacyCourse='msmssmsmssmssms';
 export const starterCourse='smrEmchmp';
-export const sampleCourse='smrcmphEmebs';
+export const sampleCourse=terms[0].course;
 export const agentCourse='msmssmsms';
 // Uppercase E is a high bolt from the same eel. The aim travels with its
 // tile, like the subject line, even when the author moves it in the sea.
@@ -39,7 +44,10 @@ const subjects=['Action required','Following up','Quick question','Overdue','One
   'Circling back','Reminder','Just checking in','Urgent'];
 export function subject(p,i){
   const kind=p.course[i];
+  if(kind==='m')return letterAt(p,i)?.title||'';
   if(!hazards.test(kind))return '';
+  const threat=facultyThreat(p,i);
+  if(threat)return threat[0];
   const index=[...p.course.slice(0,i)].filter(k=>hazards.test(k)).length;
   const calls={c:'Final notice',p:'Gentle reminder',r:'Looping you in',e:'Low priority',E:'High priority'};
   return p.messages?.[i]||calls[kind]||subjects[index%subjects.length];
@@ -60,8 +68,14 @@ export const example={
   pixels:sprites[1], palette:0, goal:0, hull:true, kept:127, course:starterCourse, ownSea:true, messages:[]
 };
 
-export const sample={...example,course:sampleCourse,arc:88};
-export const fresh=()=>copy({...example,repeat:8,shore:-1,arc:58,apex:45,walk:[],cat:-1});
+export function semester(index=0){
+  const {course,ids,power,effect,question,choices}=terms[index];
+  return copy({...example,course,syllabus:syllabus(course,ids),to:'Professor',
+    arc:88,palette:index,cat:index,word:power,effect,question,choices});
+}
+export const sample=semester();
+export const fresh=()=>({...semester(),course:starterCourse,syllabus:syllabus(starterCourse),
+  repeat:8,shore:-1,arc:58,apex:45,walk:[],cat:-1});
 export function copy(o){return JSON.parse(JSON.stringify(o))}
 export const clamp=(n,lo,hi)=>Math.min(hi,Math.max(lo,n));
 
@@ -89,7 +103,9 @@ export function validate(raw,draft=false){
     choices:d.choices.map((row,i)=>row.map((alt,j)=>text(o.choices?.[i]?.[j],j?140:24,alt))),
     pixels:typeof o.pixels==='string'&&/^[a-f0-9]{16}$/.test(o.pixels)&&o.pixels!=='0000000000000000'?o.pixels:d.pixels,
     palette:num(o.palette,0,2,0),goal:num(o.goal,0,2,0),
-    hull:o.hull!==false,kept:num(o.kept,0,127,127),course,ownSea:o.ownSea!==false,messages
+    hull:o.hull!==false,kept:num(o.kept,0,127,127),course,ownSea:o.ownSea!==false,messages,
+    // Old saves have ordinary mail. Only an authored syllabus adds decisions.
+    ...(typeof o.syllabus==='string'?{syllabus:readSyllabus(course,o.syllabus)}:{})
   };
 }
 // Each bit belongs to one tool. Keep the complete original ONLY in local
@@ -109,7 +125,7 @@ export function build(project){
   fields.forEach((keys,i)=>{
     if(!spared(p,i))for(const key of keys)p[key]=draft[key];
   });
-  if(!p.ownSea){p.course=draft.course;p.messages=[]}
+  if(!p.ownSea){p.course=draft.course;p.messages=[];delete p.syllabus}
   // A deleted monster must never leave a private subject in the link.
   p.messages=p.messages.map((value,i)=>hazards.test(p.course[i])?value:'');
   while(p.messages.length&&!p.messages.at(-1))p.messages.pop();

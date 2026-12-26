@@ -100,6 +100,28 @@ async function make(browser){
   await screen(p,'design');
   const feedback=key=>p.locator('.feedback[data-result="'+key+'"]').waitFor({state:'visible'});
   const kinds=()=>p.locator('.waveTrack .tile').evaluateAll(tiles=>tiles.map(t=>t.dataset.kind).join(''));
+  await use('wave1');await use('name');
+  assert.equal(await p.locator('#mailTopic option').count(),9);
+  await p.locator('#mailTopic').selectOption('g');
+  await screen(p,'choose-mail');
+  await use('setMail');await use('later');
+  assert.match(await p.locator('.bubble span').innerText(),/Chair/);
+  await use('undoWave');await use('undoWave');
+  assert.match(await p.locator('.bubble span').innerText(),/Beowulf/);
+  await use('wave0');
+  // Choices change one playthrough. Stopping a rehearsal restores the
+  // author's envelope, even after playing through its extra encounter.
+  await use('sequence');await use('leap');
+  await p.locator('.waveTrack[data-wave="1"]').waitFor();
+  await use('leap');await p.locator('dialog[open] .facultyMail').waitFor();
+  assert.match(await action(p,'reply1').innerText(),/Puffer · Pass/);
+  await use('reply1');
+  await p.locator('.wave-name').filter({hasText:'Puffer'}).waitFor();
+  assert.match(await p.locator('.bubble span').innerText(),/Waiting for Anonymous/);
+  await use('idle');await p.locator('.waveTrack[data-wave="2"]').waitFor();
+  assert.equal(await action(p,'wave1').getAttribute('data-outcome'),'passed');
+  await use('sequence');
+  assert.equal(await kinds(),'smrEmchmp');
   await use('leap');await feedback('safe');
   assert.equal(await action(p,'wave0').getAttribute('data-outcome'),'passed');
   await use('placeb');await use('name');
@@ -241,6 +263,7 @@ async function make(browser){
     {turn:10,repeat:36,shore:2,cat:2,to:'Lee & <Sky>',word:'Glimmer',palette:2,goal:1,hull:true,kept:127});
   assert(arc>78&&apex>54&&pixels.startsWith('80'));
   assert.equal(project.course,'bmrEmchmp');assert(project.ownSea);
+  assert.equal(project.syllabus,'-a--b--c-');
   assert.deepEqual(project.messages,['One more <draft>?']);
   const full=await download(p,'full');
   assert(full.includes('"play/maker.js"')&&!full.includes('Tomorrow </script>'));
@@ -441,7 +464,10 @@ async function pilot(browser){
 }
 async function realtime(browser){
   const p=await open(browser,{quiet:false});
-  await click(p,'sample');await click(p,'sail');
+  await click(p,'sample');
+  await click(p,'term1');assert.match(await p.locator('.termHook').innerText(),/Woolf/);
+  await click(p,'term2');assert.match(await p.locator('.termHook').innerText(),/committee/);
+  await click(p,'term0');await screen(p,'semester');await click(p,'sail');
   const course='smrcmphEmebs';
   const buttons={s:'jump',b:'jump',r:'dive',c:'dash',m:'jump',h:'jump',E:'dive',e:'jump'};
   for(const [j,kind] of [...course].entries()){
@@ -457,9 +483,31 @@ async function realtime(browser){
     await p.waitForFunction(n=>!!document.querySelectorAll('.waveTrack .tile')[n]?.dataset.outcome,j);
     const outcome=await tile.getAttribute('data-outcome');
     assert(!['hit','rescue','unread','drift'].includes(outcome),kind+' '+outcome);
+    if(kind==='m'){
+      await p.locator('.facultyMail').waitFor();
+      if(j===8){
+        await p.locator('.laterMail').click();
+        assert.match(await p.locator('.notice').innerText(),/Filed for future you/);
+        continue;
+      }
+      const [choice,foe,move]=j===1?['1','c','dash']:['2','e','jump'];
+      if(j===1)await screen(p,'beowulf');
+      await p.keyboard.press(choice);
+      assert.equal(await tile.getAttribute('data-kind'),foe);
+      await p.waitForFunction(k=>document.querySelector('.helm [data-act="'+k+'"].ready'),move);
+      await p.keyboard.press(move==='dash'?'z':'Space');
+      await p.waitForFunction(n=>!!document.querySelectorAll('.waveTrack .tile')[n]?.dataset.outcome,j);
+      assert.equal(await tile.getAttribute('data-outcome'),move==='dash'?'broken':'passed');
+    }
   }
   await p.locator('.post').waitFor();
-  assert.match(await p.locator('.post h1').innerText(),/Pip/);
+  assert.match(await p.locator('.post h1').innerText(),/Professor/);
+  await click(p,'report');await screen(p,'report');
+  assert.equal(await p.locator('.gradeBook li').count(),3);
+  assert.match(await p.locator('.gradeBook').innerText(),/Beowulf acquitted!/);
+  assert.match(await p.locator('.gradeBook').innerText(),/Grandma cut the jargon/);
+  assert.match(await p.locator('.gradeBook').innerText(),/Reply tomorrow/);
+  await click(p,'dismiss');
   await click(p,'choice1');await click(p,'again');await click(p,'sail');
   await p.locator('#view.lost').waitFor({timeout:45000});
   assert.equal(await p.locator('.waveTrack [data-outcome="hit"]').count(),3);
@@ -467,7 +515,7 @@ async function realtime(browser){
   await p.locator('.turnPrompt').waitFor({state:'visible'});
   await p.keyboard.press('Escape');await click(p,'exit');
   await p.close();
-  console.log('Real-time sample, jump cue, loss, pause and retry in step mode passed.');
+  console.log('Real-time semester, replies, deferral, report, next term, loss and retry in step mode passed.');
 }
 (async()=>{
   const browser=await chromium.launch({executablePath:process.env.CHROMIUM||'/usr/bin/chromium'});

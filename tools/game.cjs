@@ -9,7 +9,7 @@ async function main(){
   await writeFile(process.argv[2],bundle(source));
   if(process.argv[3]){
     const {sample}=await import('../play/project.js');
-    await writeFile(process.argv[3],bundle(source,sample,true));
+    await writeFile(process.argv[3],bundle(source,sample,true,true));
   }
 }
 main().catch(error=>{console.error(error);process.exitCode=1});

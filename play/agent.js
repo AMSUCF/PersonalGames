@@ -129,9 +129,10 @@ const setRail=(n=0,kept=allTools)=>{
 export function agent(app,{resume}){
   app.tools(7);
   const p=app.save.project,draft=stock();
+  const prompt=p.syllabus?'“Help a professor handle AI on campus.”':'“Make me a game about evading ocean monsters.”';
   app.view.innerHTML=`<section class="desk intake">
     <header class="briefing">${heading()}<h1>One prompt</h1>
-      <blockquote>“Make me a game about evading ocean monsters.”</blockquote>
+      <blockquote>${prompt}</blockquote>
     </header>
     <div class="work"><canvas width="352" height="274" aria-hidden="true"></canvas></div>
     <div class="instruments">
@@ -146,11 +147,12 @@ export function agent(app,{resume}){
   let at=0,began=null,phase=-2;
   const prompts=[
     'You made a game for '+build(p).to+'. Let the agent rewrite a copy.',
-    'Reading '+build(p).course.length+' waves and a letter…',
-    'Writing a rule for every message…',
+    p.syllabus?'Reading your syllabus and campus mail…':'Reading '+build(p).course.length+' waves and a letter…',
+    p.syllabus?'Replacing individual replies with a productivity metric…':'Writing a rule for every message…',
     'Running a game called Inbox Zero…',
     probe(draft.hull).filter(r=>r.hit!==r.expected).length+' collision tests failed.',
-    'The agent rewrote your sea and replaced the letter for '+build(p).to+' with an inbox score.'
+    p.syllabus?'The agent gave every email a point value. The people asking for help disappeared.':
+      'The agent rewrote your sea and replaced the letter for '+build(p).to+' with an inbox score.'
   ];
   function setPhase(n){
     if(phase===n)return;
@@ -161,7 +163,7 @@ export function agent(app,{resume}){
     });
     find('.intake .activity').textContent=prompts[n+1];
     find('.briefing h1').textContent=n===4?'Inbox Zero':'One prompt';
-    find('.briefing blockquote').textContent=n===4?'“Catch every letter. Leave nothing unread.”':'“Make me a game about evading ocean monsters.”';
+    find('.briefing blockquote').textContent=n===4?'“Catch every letter. Leave nothing unread.”':prompt;
     find('[data-act=mine]').hidden=n>=0&&n<4;
     find('[data-act=invoke]').hidden=n>=0;
     find('[data-act=skip]').hidden=n<0||n>=4;
@@ -305,10 +307,10 @@ export function spare(app,{draft,report}){
     castTime(originals).toFixed(1)+' s',p.to,p.arc+' px',cats[p.cat]+' × '+saves(originals),
     p.word,p.choices[0][0],skies[p.palette],p.course.length+' waves'
   ];
-  const labels=['Seal','Port for','Jump','Cat','Verb','Story','Flag','Sea'];
+  const labels=['Seal','Port for','Jump','Cat','Verb','Story','Flag',p.syllabus?'Semester':'Sea'];
   app.view.innerHTML=`<section class="bench remix" style="--accent:#96f9e3">
     <header class="briefing">${heading()}<h1>What will you spare?</h1>
-      <p>Try either version. Tick the parts you want to keep from yours.</p>
+      <p>${p.syllabus?'Try the agent’s game. Restore Semester to bring back your emails and replies.':'Try either version. Tick the parts you want to keep from yours.'}</p>
     </header>
     <div class="sheet">
       <div class="compare">

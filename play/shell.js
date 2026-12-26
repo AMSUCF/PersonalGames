@@ -53,7 +53,7 @@ function size(){
 }
 function loadGift(){
   const data=window.giftGame||location.hash.match(/^#game=(.*)$/)?.[1];
-  return data?decode(data):null;
+  return data?{...decode(data),sample:!!window.sampleGame}:null;
 }
 
 export function run(routes){
@@ -116,7 +116,8 @@ export function run(routes){
   function about(){
     dialog('Reply Tomorrow',`<p>A playable essay by <strong>Anastasia Salter</strong>, University of Central Florida, for MLA 2027.</p>
       <p>Salter made <cite>The Unread Sea</cite>, the original inbox game, during the <a href="https://anastasiasalter.net/unmaking/workshop/" target="_blank" rel="noopener">critical making workshop</a> she and Emily K. Johnson led at the University of Virginia.</p>
-      <p>What gives a game a creative voice of one? Make a crossing for someone you know. Seven tools will shape it. The eighth can swallow them all.</p>
+      <p>It’s fall 2027. You teach the humanities, do research and serve on far too many committees. Jump for an email to answer it. Each reply sends something different over the horizon.</p>
+      <p>Make your own semester for a colleague. Seven tools will shape it. Give it to the coding agent and see what happens to the people in your inbox.</p>
       <p>These are tiny interpretations of the tools. The coding agent is a local simulation. Nothing you write is sent to an AI service.</p>
       <p class="muted">Made with a coding agent. Artwork drawn in code. Pixelify Sans and Silkscreen are used under the SIL Open Font License.</p>
       <div class="stack">${watch(0,'Watch Personal Games · 8:00')}<a href="${filmURL}#citations" target="_blank" rel="noopener">Books, projects and quotations ${icon('next')}</a></div>`);

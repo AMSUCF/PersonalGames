@@ -150,6 +150,26 @@ dialog a:hover{color:#ffbf99;text-decoration-color:currentColor}
 #audienceCode{width:min(590px,94vw)}
 #audienceCode img{width:min(440px,95%,57dvh)}
 #audienceCode a{font-size:clamp(14px,2.1vw,20px)}
+@media(max-height:680px){
+ #audienceCode .modalTop{padding-block:4px}
+ #audienceCode>div:last-child{padding:10px 14px;line-height:1.3}
+ #audienceCode img{margin-bottom:8px}
+ #audienceCode p{margin:6px 0 0;text-wrap:balance}
+}
+@media(max-height:540px) and (orientation:portrait){
+ #audienceCode img{width:min(95%,max(140px,90dvh - 196px))}
+ #audienceCode p{font-size:14px}
+}
+@media(max-height:500px) and (orientation:landscape){
+ #audienceCode{width:min(690px,94vw);--qr:min(36vw,90dvh - 80px)}
+ #audienceCode>div:last-child{
+  position:relative;display:flex;flex-direction:column;justify-content:center;text-align:left;
+  min-height:calc(var(--qr) + 20px);padding-left:calc(var(--qr) + 32px)
+ }
+ #audienceCode img{position:absolute;left:14px;top:50%;transform:translateY(-50%);width:var(--qr);margin:0}
+ #audienceCode a{font-size:clamp(14px,2.1vw,18px)}
+ #audienceCode p{margin-top:14px}
+}
 @container(max-width:765px){
  .resources #gameCode{display:none}
  .resources #gameLink{border-radius:22px;gap:6px}

@@ -1,5 +1,6 @@
 // The workshop and the full game share one clock, jump curve and contact test.
 import {legacyCourse,saves,spared,clamp,isEel} from './project.js';
+import {letterAt} from './faculty.js';
 export const airtime=1.48;
 export const recharge=5.7;
 export const mailTime=.28;
@@ -138,6 +139,34 @@ export class Crossing{
   get dashing(){return this.burst>=0&&this.burst<dashTime}
   get offset(){return this.helm+thrust(this.burst)}
   get progress(){return this.time+this.helm/this.rate}
+  // A follow-up extends this week. Anchor the progress bar at the choice
+  // so that accepting extra work never moves the boat backwards.
+  get fraction(){
+    const {start=0,position=0}=this.checkpoint||{};
+    return position+(1-position)*(this.progress-start)/(this.duration-start);
+  }
+  reply(mail,choice){
+    const index=this.events.indexOf(mail);
+    if(index<0||this.done||this.trial||!mail.mail||mail.out!=='caught'||mail.choice!=null||
+      (choice!==0&&choice!==1)||this.events.slice(index+1).some(e=>e.out||e.offered))return;
+    const reply=letterAt(this.p,mail.id)?.replies[choice];
+    if(!reply)return;
+    // Keep all of the author's waves and the original letter count. The
+    // reply occupies the same tile and uses the normal maneuver rules.
+    const [,kind,subject,punchline]=reply;
+    const at=mail.at+2.9;
+    // Leave room to read the result after clearing the obstacle, before
+    // even the earliest "Coast" prompt. The final wave has its own outro.
+    const next=this.events[index+1];
+    const extra=next?Math.max(2.9,at+3.55-next.at):2.9;
+    this.checkpoint={start:this.progress,position:this.fraction};
+    this.duration+=extra;
+    for(const e of this.events.slice(index+1))e.at+=extra;
+    const follow={id:mail.id,at,kind,subject,punchline,heart:kind==='h',follow:true};
+    this.events.splice(index+1,0,follow);
+    mail.choice=choice;
+    return follow;
+  }
   remaining(e=this.next){return e?e.at-this.time-this.offset/this.rate:Infinity}
   get cue(){
     // Aim a take-off cue at where the bow will be if steering continues.

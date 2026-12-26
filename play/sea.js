@@ -169,10 +169,66 @@ export function tower(c,x,y,k=1){
   c.restore();
 }
 
-export function island(c,x,y,s=1,which=0,clock=0){
-  stamp(c,'port',286,129,140,122,x,y,s,0,v=>harbor(v,0,0,1,which,clock));
+// Faculty Pier, minutes to the deadline. Windows light up floor by
+// floor and the minute hand sweeps while the boat waits at the dock.
+function college(c,t){
+  const trim='#ffb772',light='#fff5b1',brick='#b54e58',shade='#753757';
+  const b=(color,x,y,w,h)=>box(c,color,x,y,w,h);
+  function roof(x,y,r,h){
+    for(let j=h-1;j>=0;j--){
+      const d=round(r*(1-j/h));
+      b(ink,x-d-2,y-j,2*d+5);
+      b(j%3?'#364371':'#293054',x-d,y-j,2*d+1);
+      b(j%3?'#287286':'#235776',x-d,y-j,d+1);
+      b('#82d5b9',x-d,y-j,2);
+    }
+    b(ink,x-r-2,y+1,2*r+5,2);b(trim,x-r-1,y+1,2*r+3);
+  }
+  // Behind the pediment, two wings of reading rooms.
+  for(const x of [-34,11]){
+    b(ink,x,-36,24,27);b(shade,x+1,-34,22,22);b(brick,x+1,-34,15,22);
+    for(let i=0;i<3;i++)for(let j=0;j<2;j++){
+      const u=x+3+7*i,v=-32+10*j;
+      const on=sin(x+13*i+21*j+.45*t)>-.67;
+      b(ink,u,v,5,9);b(on?'#fa9452':'#414178',u+1,v+1,3,6);
+      b(on?light:'#9490af',u+1,v+1,2,3);b(trim,u-1,v+8,6);
+    }
+    roof(x+12,-38,14,8);
+  }
+  // Cupola and illuminated clock.
+  b(ink,-10,-67,21,39);b(brick,-9,-64,18,30);b(shade,4,-64,5,30);
+  for(const x of [-9,7])b(trim,x,-64,2,29);
+  b(ink,-7,-77,15,12);b(trim,-6,-76,12,11);
+  for(const x of [-4,0,4]){b(ink,x-1,-74,3,8);b(light,x-1,-73,1,5)}
+  roof(0,-78,9,10);
+  b(ink,0,-97,1,10);b(light,-1,-97,3,2);
+  for(let j=0;j<12;j++){
+    const y=-96+round(sin(t*3-j*.47));
+    b('#e23a5d',j+1,y,1,7-floor(j*.45));b('#ffaf63',j+1,y);
+  }
+  for(const y of [-66,-48]){b(ink,-12,y,25,3);b(trim,-12,y,25);b(light,-11,y,15)}
+  glow(c,0,-56,23,'#ffbf557a');
+  oval(c,ink,0,-56,7);oval(c,'#ffbd5a',0,-56,6);oval(c,light,0,-56,5);
+  for(const d of [-1,1]){b(shade,5*d,-56);b(shade,0,-56+5*d)}
+  const angle=t*.38-.55;
+  line(c,ink,0,-56,sin(angle)*4,-56-cos(angle)*4);line(c,ink,0,-56,2,-54);
+  b('#e66254',0,-56);
+  // The portico and steps down to the water.
+  b(ink,-15,-34,31,22);
+  b('#ba5356',-12,-32,25,19);b(ink,-5,-30,11,17);b('#f88a48',-4,-29,9,16);
+  b(light,-3,-28,3,11);b(light,1,-28,3,11);
+  for(const x of [-14,-8,6,12]){
+    b('#c86b57',x,-33,4,19);b('#ffde97',x,-32,2,17);
+    b(light,x-1,-33,6,2);b(trim,x-1,-17,6,2);
+  }
+  roof(0,-36,18,10);
+  for(let i=0;i<4;i++){b(ink,-15-i,-16+2*i,31+2*i,2);b(trim,-15-i,-16+2*i,31+2*i)}
+  glow(c,0,-22,15,'#ffaa503e');
 }
-function harbor(c,x,y,s=1,which=0,clock=0){
+export function island(c,x,y,s=1,which=0,clock=0,campus=false){
+  stamp(c,'port',286,129,140,122,x,y,s,0,v=>harbor(v,0,0,1,which,clock,campus));
+}
+function harbor(c,x,y,s=1,which=0,clock=0,campus=false){
   c.save();c.translate(round(x),round(y));c.scale(s,s);
   const rand=rng(190);
   // The roofs appear behind the trees on the way into port.
@@ -180,7 +236,9 @@ function harbor(c,x,y,s=1,which=0,clock=0){
     const x=round(rand()*63)-28;
     pine(c,x,-11,8+round(rand()*31),'#262248','#905072');
   }
-  if(which===0){
+  if(which===0&&campus){
+    college(c,clock);
+  }else if(which===0){
     tower(c,10,-15);
     house(c,-10,-12,1);
   }else if(which===1){
@@ -209,7 +267,7 @@ function harbor(c,x,y,s=1,which=0,clock=0){
     box(c,'#fd9652',x,-10,2);
   }
   box(c,'#472041',-57,-8,32,2);box(c,'#ffb674',-57,-9,32);
-  if(which===0){
+  if(which===0&&!campus){
     const beam=sin(clock*.47-.9);
     const end=10+beam*125;
     const grad=c.createLinearGradient(10,-75,end,-73);
@@ -223,6 +281,42 @@ function harbor(c,x,y,s=1,which=0,clock=0){
 }
 
 
+// A book open on the wheelhouse, a loose page and a glint on round glasses.
+function professor(c,t){
+  const key={k:ink,b:'#513458',f:'#a86368',s:'#f1a56d',l:'#ffdb92',
+    w:'#fffbc9',v:'#7256b3',c:'#6bebe5',r:'#e63754',g:'#ffbe48'};
+  sprite(c,[
+    '..kkkk..........',
+    '.kbbbbkkk.......',
+    '.kbfbbbbkkkkk...',
+    '.kbbkkffbbbbbk..',
+    '..kkbffbbbbbkbk.',
+    '..kbbbbbkklkklk.',
+    '..kbbbklsllsllk.',
+    '..kbbkkkkkkkkkkk',
+    '..kfbkwcckskwcck',
+    '..ksskccwkskccwk',
+    '...kfskkkssskkk.',
+    '...kbksslkkllk..',
+    '....kffsssslkk..',
+    '...kkvgkwwkkgk..',
+    '..kbvvggwwgkvk..',
+    '..kvkvcgggckbk..',
+    '..kbkkvvgvvkkk..',
+    '..kkkvvvvvvkk...'
+  ],key,-4,-42);
+  const page=sin(t*1.86);
+  sprite(c,[
+    'kwwww..wwwwk',
+    'krllwwwwllrk',
+    'krrrgwwgrrrk',
+    'ksrrrkkrrrsk',
+    '.kkrrggrrkk.',
+    '...kkkkkk...'
+  ],key,2,-30);
+  if(page>.64)line(c,key.w,7,-29,7+cos(t*1.86)*6,-32);
+  if(sin(t*2.53)>.94)star(c,10,-34,'#fffce2',1);
+}
 export function boat(c,x,y,size,t,p,tilt=0,look=1){
   stamp(c,'ship',80,65,42,56,x,y,size,tilt,v=>craft(v,0,0,1,t,p,0,look));
 }
@@ -270,6 +364,7 @@ function craft(c,x,y,size,t,p,tilt,look){
   line(c,'#4d2345',-18,-31,-13,-27);line(c,ink,-13,-27,0,-25);
   for(let i=0;i<5;i++)b(i%2?sun:'#ff655f',-17+3*i,-28+Math.sqrt(i)*2,2,2);
   // Cat, rails and a particularly big life ring.
+  if(p.syllabus)professor(c,t);
   if(spared(p,3)&&p.cat>=0)cat(c,18,-11,p.cat,t,1);
   b(ink,11,-14,2,6);b(ink,23,-14,2,6);b(ink,11,-14,14);
   b(sun,11,-14,6);

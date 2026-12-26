@@ -1,4 +1,5 @@
 import {cats,spells,verbs,clamp,treats,saves} from './project.js';
+import {terms} from './faculty.js';
 import {find,all,btn,ico,esc,drag,canvasFor} from './ui.js';
 import {line,box,canvas,glow,oval,star,letter,cat,heart,sprite,rng,cos,sin,mix,round,floor,TAU} from './art.js';
 import {coast,monster,island} from './sea.js';
@@ -135,7 +136,7 @@ export function adventure({p,app,layout,ready,refocus,testRescue}){
   }
   if(!path.length)path=[1,1];
   layout({
-    css:'adventure',title:'Bring a lifeguard',intro:'Paint a path to a cat. It saves you once, plus once for each heart along the way.',
+    css:'adventure',title:p.syllabus?'Hire a dean':'Bring a lifeguard',intro:p.syllabus?'Draw a path to the faculty cat. One rescue per heart, plus one for tenure.':'Paint a path to a cat. It saves you once, plus once for each heart along the way.',
     stage:`<div class="dock">
       <canvas id="pier" width="298" height="205" role="img" aria-label="A dock with three doors and a path between crates."></canvas>
     </div>`,
@@ -358,8 +359,9 @@ function demo(c,p,t,age,bg){
 }
 export function inform({p,app,layout,ready,refocus}){
   let cast=null,elapsed=0;
+  const names=p.syllabus?terms.map(t=>t.power):verbs;
   layout({
-    css:'inform',title:'Invent a verb',intro:'Name your power. Pick its rule, then press your new button at sea.',
+    css:'inform',title:'Invent a verb',intro:p.syllabus?'Cite, Redact or Reply all? Pick a rule, name your power and test it at sea.':'Name your power. Pick its rule, then press your new button at sea.',
     stage:`<div class="garden"><canvas width="290" height="175" aria-hidden="true"></canvas></div>`,
     controls:`<label class="field">To <input id="verb" value="${esc(p.word)}" maxlength="14" placeholder="A new verb" autocomplete="off" dir="auto"> is to</label>
       <div class="rules">${spells.map((s,i)=>btn('spell'+i,s.toLowerCase(),'chip')).join('')}</div>`,
@@ -375,7 +377,7 @@ export function inform({p,app,layout,ready,refocus}){
   return {act(key){
     if(key.startsWith('spell')){
       const j=Number(key.slice(-1));
-      if(verbs.includes(field.value))field.value=verbs[j];
+      if(names.includes(field.value))field.value=names[j];
       p.effect=j;refocus();update();
     }
     if(key==='test'&&p.word){

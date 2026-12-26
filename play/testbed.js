@@ -1,10 +1,12 @@
 // Each tool works on the same stretch of water. A wave is a single-step
 // rehearsal of the real crossing, with no separate preview physics.
-import {hazards,pieces,pieceName,shores,cats,clamp,goals,validGoal,subject} from './project.js';
+import {hazards,pieces,pieceName,port,cats,clamp,goals,validGoal,subject} from './project.js';
 import {btn,icon,all,find,canvasFor} from './ui.js';
 import {cat,box,glow,star,seal,sin,cos,round,TAU} from './art.js';
 import {Crossing,airtime,height,castTime,envelopeY,moveFor,safeText,hitText} from './crossing.js';
-import {geometry,track,paintWaves,markWave,scoreWave,ocean,particles} from './voyage.js';
+import {geometry,track,paintWaves,markWave,scoreWave,ocean,particles,revealFollowup} from './voyage.js';
+import {facultyThreat,letterAt} from './faculty.js';
+import {campusMail} from './mail.js';
 
 // Stay on the selected wave when it can demonstrate the tool. Prefer the
 // giant for Flash because only the taller jump clears it.
@@ -49,13 +51,14 @@ const outcomes={
 };
 function verdict(p,key,e,action){
   const goal=p.goal;
-  if(key==='catch')return goal===1?'Caught! Try passing instead.':'+1 letter';
+  if(key==='catch')return goal===1?'Caught! Try passing instead.':p.syllabus?'Choose a reply in Play all':'+1 letter';
+  if(e.follow&&['safe','break','repair','full','star','peace'].includes(key))return e.punchline;
   if(key==='skip')return goal===2?'Missed it! Try jumping.':'+1 unread';
   if(key==='rescue')return cats[p.cat]+' saved you!';
   if(key==='star')return pieces[e.kind]+' turned into mail!';
   if(key==='hit'&&e.kind!=='s'&&e.kind!=='b')return hitText[e.kind]+' · −1 heart';
   if(key==='hit'&&action==='jump')return 'Too low! −1 heart';
-  if(key==='safe'||key==='break')return safeText[e.kind];
+  if(key==='safe'||key==='break')return facultyThreat(p,e.id)?.[1]||safeText[e.kind];
   return outcomes[key];
 }
 
@@ -103,18 +106,19 @@ export function rehearsal(app,{onSelect,onCast}={}){
     output.textContent=text;
     output.dataset.result=kind;
   }
-  function select(n){
+  function select(n,follow){
     wave=n;
     if(!whole)app.wave=wave;
-    const kind=p.course[wave];
+    const kind=follow?.kind||p.course[wave];
     waveName.textContent=(whole?wave+1+' / '+p.course.length:'Wave '+(wave+1))+' · '+pieceName(kind);
-    const label=subject(p,wave);
+    const label=follow?.subject||subject(p,wave);
     bubble.hidden=!label||flash;
+    bubble.dataset.mail=kind==='m';
     find('span',bubble).textContent=label;
     if(bubble.tagName==='BUTTON'){
       bubble.disabled=whole;
-      bubble.setAttribute('aria-label','Edit subject line · '+label);
-      bubble.title='Write what chases the boat';
+      bubble.setAttribute('aria-label',(kind==='m'?'Choose email · ':'Edit subject line · ')+label);
+      bubble.title=kind==='m'?'Pick a campus email':'Write what chases the boat';
     }
     markWave(wave);
     onSelect?.(wave,kind,whole);
@@ -147,7 +151,7 @@ export function rehearsal(app,{onSelect,onCast}={}){
       return;
     }
     if(key==='offer'){
-      select(e.id);
+      select(e.id,e.follow?e:null);
       say(count());return;
     }
     if(!e)return;
@@ -155,6 +159,13 @@ export function rehearsal(app,{onSelect,onCast}={}){
     scoreWave(p,e);
     say(verdict(p,key,e,action),key);
     app.fx(key==='hit'?'splash':key==='break'?'break':key==='skip'||key==='drift'?'tap':'catch');
+    if(whole&&key==='catch'&&letterAt(p,e.id)){
+      say('Filed for future you.');
+      campusMail(app,letterAt(p,e.id),e.id,run.step,choice=>{
+        const follow=run.reply(e,choice);
+        if(follow){revealFollowup(follow);say(follow.subject);app.fx('stamp')}
+      });
+    }
   }
   function reset(preserve=false){
     moving=false;
@@ -181,7 +192,7 @@ export function rehearsal(app,{onSelect,onCast}={}){
     sequence.disabled=!validGoal(p.course,p.goal);
     reset();
     const heading=find('.destination');
-    heading.textContent=p.to?'For '+p.to+' · '+shores[p.shore]:goals[p.goal];
+    heading.textContent=p.to?'For '+p.to+' · '+port(p):goals[p.goal];
     const buddy=canvasFor('.cat-lives canvas');
     buddy.clearRect(0,0,19,18);
     if(run.rescues)cat(buddy,7,16,p.cat);

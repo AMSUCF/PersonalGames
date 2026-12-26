@@ -1758,12 +1758,12 @@ button.chip[aria-pressed=true]:hover:not(:disabled),button.chip.active:hover:not
   .bench.designer:has(.long) .win-choices{margin-top:2px}
 }
 @media(max-height:650px) and (max-aspect-ratio:21/20){
-  .bench.designer{--gap:5px}
+  .bench.designer{--gap:4px}
   .bench.designer .briefing h1{font-size:23px}
   .bench.designer:has(.long) .briefing h1{font-size:21px}
   .bench.designer:has(.long) .playfield{max-width:min(100%,38dvh)}
   .bench.designer .briefing p{font-size:13px}
-  .bench.designer .playfield{max-width:min(100%,40dvh)}
+  .bench.designer .playfield{max-width:min(100%,38dvh)}
   .bench.designer .sheet{gap:4px}
   .bench.designer .brushes{gap:4px}
   .bench.designer .brushes button{font-size:12px;padding:2px 1px 4px}
@@ -1867,4 +1867,145 @@ button.chip[aria-pressed=true]:hover:not(:disabled),button.chip.active:hover:not
   .turnPrompt{top:21%}
   .notice{top:21%;font-size:18px}
   .gift .skills kbd{font-size:10px;padding:2px 3px}
+}
+
+/* The same evening at sea, now with a professor's inbox. */
+.dept{
+  display:flex;align-items:center;gap:.75em;margin:0 0 1.2em;
+  font:clamp(12px,1.12vw,20px)/1.15 Silk,monospace;letter-spacing:.035em;color:#fff4c7
+}
+.dept span{color:var(--gold)}
+.sign p{max-width:31ch}
+.sign em{font-family:Georgia,serif}
+.termPicker{display:flex;gap:6px;margin:clamp(10px,2.2vh,24px) 0 15px;max-width:420px}
+.termPicker button{flex:1;min-height:41px;padding:8px 12px;font:600 clamp(16px,1.35vw,22px)/1.2 Pixel,monospace}
+.termBrief .skills{max-width:470px}
+.termBrief .termHook{max-width:39ch;min-height:2.9em}
+.termBrief .skills div{justify-content:flex-start}
+.termBrief .skills .icon{flex-shrink:0}
+.termBrief .step-hint{max-width:42ch;text-shadow:0 1px 3px #130c30,0 0 10px #130c30}
+.tile.followup{box-shadow:inset 0 0 0 2px var(--mint);background:#213956}
+.glass .bubble[data-mail=true],.subject[data-mail=true]{background:#152947;color:var(--paper);border-color:var(--mint)}
+.glass .bubble[data-mail=true]::after,.subject[data-mail=true]::after{border-top-color:var(--mint)}
+.suggestions{display:flex;gap:6px;flex-wrap:wrap}
+.suggestions button.chip{font-size:14px;min-height:38px;padding:7px 10px}
+
+dialog:has(.facultyMail){
+  width:min(92vw,504px);border-radius:12px;border:2px solid #1e1232;max-height:94dvh;
+  box-shadow:0 4px #ce906c,0 7px #190e24,0 24px 70px #0c082aa1
+}
+dialog:has(.facultyMail)::backdrop{background:#110e32a6;backdrop-filter:blur(4px)}
+dialog:has(.facultyMail) header{background:#2d244d;padding:5px 10px 5px 24px}
+dialog:has(.facultyMail) h2{font-size:23px;color:var(--gold)}
+dialog:has(.facultyMail) .dialogBody{
+  padding:0 24px 12px;color:#2d1f3d;background:linear-gradient(130deg,#fffbe7,#ffe6bf)
+}
+dialog:has(.facultyMail) .dialogBody::before{
+  content:"";display:block;margin:0 -24px 20px;height:7px;
+  background:repeating-linear-gradient(-50deg,#dc4053 0 14px,transparent 14px 26px,#3f5178 26px 40px,transparent 40px 52px)
+}
+dialog:has(.facultyMail) .dialogBody :focus-visible{outline-color:#7a386c}
+.sender,.replyLead,.gradeBook small{font:13px/1.35 Silk,monospace;letter-spacing:.018em}
+.sender{display:flex;align-items:center;gap:9px;color:#8f2948}
+.sender .icon{width:21px;height:21px}
+.facultyMail h3{font-size:clamp(25px,4vw,34px);margin:8px 0;letter-spacing:-.035em}
+.facultyMail p{font:20px/1.32 Georgia,serif;color:#382639;text-wrap:pretty}
+.replyLead{
+  display:flex;align-items:center;gap:12px;margin:22px 0 11px;
+  font-size:12px;color:#89384a
+}
+.replyLead::after{content:"";flex:1;border-bottom:1px dashed #ad6c59}
+.replyOptions{display:grid;gap:10px}
+.replyPick{
+  display:flex;align-items:center;justify-content:flex-start;gap:13px;
+  padding:10px 15px 10px 11px;text-align:left;background:#fffbeb;border:1px solid #d39773;border-radius:9px;
+  box-shadow:0 3px #bd795c3d;min-height:68px
+}
+.replyPick canvas{width:46px;height:40px;flex-shrink:0}
+.replyPick span{display:grid;gap:3px}
+.replyPick b{font:700 20px/1.07 Pixel,monospace;letter-spacing:-.02em}
+.replyPick small{font:600 14px/1.2 Arial,sans-serif;color:#77435b}
+.replyPick kbd{margin-left:auto;color:#77435b;border-color:#b88072}
+button.replyPick:hover:not(:disabled),.replyPick:focus-visible{transform:translateY(-2px);background:#ffe193;border-color:#733650}
+button.laterMail{display:flex;margin:10px auto 0;min-height:38px;color:#863249;font-size:15px}
+button.laterMail:hover:not(:disabled){background:#fcd4a3}
+.pickMail{display:grid;gap:7px;font-weight:600;margin-bottom:15px}
+.pickMail select{color-scheme:light;min-height:44px;padding:8px 10px;max-width:100%;background:#fff9e6;border:1px solid #99546c;border-radius:6px}
+#panel [data-act=setMail]{width:100%;margin:18px 0 10px}
+.gradeBook{display:grid;gap:15px;list-style:none;margin:0;padding:0}
+.gradeBook li{display:grid;gap:6px;padding-bottom:16px;border-bottom:1px dashed #8c7599}
+.gradeBook small{color:var(--gold)}
+.gradeBook strong{font:600 22px/1.1 Pixel,monospace}
+.gradeBook span{font-size:15px;line-height:1.35;color:#ffecd7}
+dialog p.paperTrail{font:italic 17px/1.4 Georgia,serif;margin:15px 0 19px}
+/* Larger type for projected letters. */
+@media(min-width:1050px) and (min-height:700px){
+  dialog:has(.laterMail){--mail-size:clamp(23px,3vmin,34px);width:calc(26 * var(--mail-size))}
+  dialog:has(.laterMail) h2{font-size:calc(1.1 * var(--mail-size))}
+  dialog:has(.laterMail) .facultyMail{font-size:var(--mail-size)}
+  dialog:has(.laterMail) .facultyMail h3{font-size:1.6em}
+  dialog:has(.laterMail) .facultyMail p,dialog:has(.laterMail) .replyPick{font-size:1em}
+  dialog:has(.laterMail) .sender,dialog:has(.laterMail) .replyLead{font-size:.62em}
+  dialog:has(.laterMail) .replyPick b{font-size:1em}
+  dialog:has(.laterMail) .replyPick small{font-size:.71em}
+  dialog:has(.laterMail) .replyPick canvas{width:2.3em;height:2em}
+  button.laterMail{font-size:calc(.78 * var(--mail-size));margin-top:14px}
+}
+@media(max-aspect-ratio:21/20){
+  .dept{justify-content:center;margin-bottom:1.2vh;font-size:clamp(11px,3.1vw,16px)}
+  .sign .playButtons{flex-wrap:nowrap;gap:9px}
+  .sign .playButtons button{padding-inline:11px;white-space:nowrap}
+  .termPicker{margin:15px auto 12px;gap:5px}
+  .termPicker button{padding-inline:6px}
+  .termBrief .skills{margin-inline:auto;width:fit-content;text-align:left;max-width:355px}
+  .termBrief .skills .icon{width:20px;height:20px}
+}
+@media(max-width:510px),(max-height:560px){
+  dialog:has(.facultyMail) .dialogBody{padding-inline:16px;padding-bottom:7px}
+  dialog:has(.facultyMail) .dialogBody::before{margin:0 -16px 15px}
+  dialog:has(.facultyMail) header{padding:1px 6px 1px 16px}
+  dialog:has(.facultyMail) h2{font-size:21px}
+  .replyPick{gap:9px;padding:10px 8px;min-height:60px}
+  .replyPick b{font-size:18px}
+  .replyPick kbd{display:none}
+  .replyPick small{font-size:13px}
+  .facultyMail p{font-size:18px}
+  .replyLead{margin:16px 0 9px}
+  .sender{font-size:12px}
+  .termBrief .kicker{font-size:12px}
+}
+@media(max-width:384px){
+  .sign .playButtons button{padding-inline:10px;font-size:16px}
+  .sign .playButtons button.secondary .icon{display:none}
+  .sign .playButtons{gap:6px}
+  .replyPick canvas{width:38px;height:auto}
+  dialog:has(.pickMail) h2{font-size:18px}
+}
+@media(max-height:640px){
+  dialog:has(.pickMail) .replyLead{margin:10px 0 7px}
+  dialog:has(.pickMail) .facultyMail p{font-size:16px}
+  .pickMail{display:block;font-size:0;margin-bottom:10px}
+  .pickMail select{font:16px Arial,sans-serif;min-height:37px;width:100%}
+  #panel [data-act=setMail]{font-size:17px;min-height:39px;margin-top:12px;padding:6px}
+  dialog:has(.pickMail) .dialogBody::before{margin-bottom:11px}
+}
+@media(max-aspect-ratio:21/20){
+  .gift .voyage-intro:has(.termBrief){background:linear-gradient(#17102d64,#1f103b99 52%,transparent 74%)}
+  .termBrief .step-hint{display:inline-block;max-width:35ch;background:#191333cc;border-radius:7px;padding:6px 9px;line-height:1.25}
+}
+@media(max-height:550px) and (min-aspect-ratio:21/20){
+  .termPicker{margin:6px 0 8px}
+  .termPicker button{font-size:14px;min-height:33px;padding:5px}
+  .termBrief .termHook{font-size:14px;min-height:0}
+  .termBrief .waveTrack,.termBrief .step-hint{display:none}
+  .dept{font-size:11px;margin:0 0 6px}
+  .termBrief .skills{font-size:13px;gap:3px;margin-top:7px}
+  dialog:has(.facultyMail){width:min(92vw,720px)}
+  .replyOptions{grid-template-columns:1fr 1fr}
+  .facultyMail h3{margin:4px 0}
+  .facultyMail p{font-size:16px}
+  .replyLead{margin:8px 0}
+  .replyPick b{font-size:16px}
+  .replyPick{min-height:54px;padding:6px}
+  button.laterMail{margin-top:5px}
 }
