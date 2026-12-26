@@ -6,13 +6,19 @@ Anastasia Salter · University of Central Florida
 
 An **eight-minute** Three.js film for MLA 2027. A pixel heart passes through Logo, HyperCard, Flash, Adventure Game Studio, Inform 7, Twine and Bitsy. The talk asks how a game can carry a creative voice of one and what happens when a coding agent becomes the tool a writer works in.
 
-[Watch the film](https://anastasiasalter.net/PersonalGames/) · [Play Reply Tomorrow](https://anastasiasalter.net/PersonalGames/play.html) · [Read on your phone](https://anastasiasalter.net/PersonalGames/notes.html) · [Citations](https://anastasiasalter.net/PersonalGames/#citations)
+[Talk homepage](https://anastasiasalter.net/PersonalGames/) · [Watch the video](https://anastasiasalter.net/PersonalGames/film.html) · [Play Reply Tomorrow](https://anastasiasalter.net/PersonalGames/play.html) · [Talk notes](https://anastasiasalter.net/PersonalGames/notes.html) · [References](https://anastasiasalter.net/PersonalGames/references.html) · [Anastasia Salter](https://anastasiasalter.net/)
+
+## Share the talk
+
+Project the homepage and choose **Share** to show the [audience QR code](landing/talk-qr.svg). Anyone who scans it can open the video, game, notes, references or the author’s website. **Copy link** copies the same address. Press **Escape** to close the code, then choose **Watch video** to cue the film at 0:00.
+
+**Talk notes** opens the phone reader. **References** lists the same sources and quotations as the film’s **Citations** panel. Each timestamp opens the corresponding moment in the video. Old bookmarks ending in `#t=` followed by a time in seconds or `#citations` still open the player.
 
 ## Play Reply Tomorrow
 
 It’s fall 2027. You’re a humanities professor. The campus AI detector has flagged *Beowulf* and the academic integrity office would like an earlier draft. Good luck tracking down Anonymous.
 
-[Open the playable essay](https://anastasiasalter.net/PersonalGames/play.html) or choose **Play game** above the film. The film pauses and keeps its place. Press **G** in the film to put the [game QR code](images/play-qr.svg) on the projector. This is separate from the speaker's **Phone notes** code.
+Choose **Play game** on the homepage or in the film. Opening the game from the film pauses playback and keeps your place. Press **G** in the film to put the [game QR code](images/play-qr.svg) on the projector. This is separate from the speaker’s **Phone notes** code.
 
 Choose **Play semester**, pick a workload and press **Start term**. Turn on **Step mode** first if you’d like the boat to wait for each move.
 
@@ -90,7 +96,7 @@ To revise the script, edit [film/notes.js](film/notes.js). Each entry pairs a st
 
 ## Present the film
 
-The self-contained **Personal-Games-Cinematic.html** includes the animation, images, typefaces, score and speaker notes. Open it in a modern browser with WebGL 2 and hardware acceleration. To run the source from this directory, use `python3 -m http.server 8000` and open http://localhost:8000. The repository root also works on GitHub Pages.
+The self-contained **Personal-Games-Cinematic.html** includes the animation, images, typefaces, score and speaker notes. Open it in a modern browser with WebGL 2 and hardware acceleration. To run the source from this directory, use `python3 -m http.server 8000` and open http://localhost:8000/ for the homepage or http://localhost:8000/film.html for the player.
 
 1. Choose **Speaker notes**, then **Pop out**. Move that window to the laptop display and the film to the projector. All 44 cues follow playback. The highlighted paragraph shows the seconds left to speak it. Click any cue to rehearse from that point.
 2. Select the film window and press **F** for fullscreen. Press **Space** to begin, or choose **Play** in the notes window. Fullscreen keeps the opening, remote cue changes and the final frame clear of controls. Move the pointer over the film to bring them back.
@@ -121,7 +127,7 @@ For predictable frame pacing on a projection computer, press **V** and choose th
 - `home.js`, `early.js`, `middle.js` and `late.js` take the viewer through the first seven tools. `constellations.js` turns their forms into the waiting prompt.
 - `prompt.js`, `typewater.js`, `sea.js`, `coral.js` and `distant.js` illustrate the agent loop, ocean chase and collision test. They share the ship and envelope geometry in `vessel.js`.
 - `defaults.js` turns repeated websites into the birthday hat. `personal.js` uses the three original game images to enter animated interpretations of Rue Saint-Paul, the underwater inbox and Marginalia’s shop.
-- `archive.js` and `enamel.js` rebuild the Flash star. At [7:14](https://anastasiasalter.net/PersonalGames/#t=434), `stitch.js` carries the cross-stitching from Johnson and Salter’s book jacket into the star. `critical.js` turns the stitched star into a repeating print and `woodtype.js` stages the closing verbs.
+- `archive.js` and `enamel.js` rebuild the Flash star. At [7:14](https://anastasiasalter.net/PersonalGames/film.html#t=434), `stitch.js` carries the cross-stitching from Johnson and Salter’s book jacket into the star. `critical.js` turns the stitched star into a repeating print and `woodtype.js` stages the closing verbs.
 
 ## Export and check
 
@@ -133,9 +139,12 @@ python3 tools/offline.py Personal-Games-Cinematic.html Phone-Notes.html Reply-To
 node tools/check-crossing.mjs
 node tools/notes.cjs Speaker-Notes.pdf
 node tools/check-reader.cjs Phone-Notes.html
+node tools/check-landing.cjs
 ```
 
 The third argument to `tools/offline.py` embeds the game in the screening file. Omit it for a link to the published version. The optional sample from `tools/game.cjs` opens directly on the workload picker. Import it into Twine to edit the Teaching finale.
+
+The homepage check runs against local files under a simulated `/PersonalGames/` path by default. It verifies the five links, phone and projector layouts, Share dialog, references and chapter links. Set `URL` to exercise a running server.
 
 With the HTTP server running, use `node tools/check-game.cjs Reply-Tomorrow.html` to test replies, follow-up encounters, deferrals, semester reports, editing, all six enemies, touch and keyboard controls, the simulated agent, sharing and both endings. To also test importing the result in Twine, set `TWINE_WEB` to the unpacked `web` directory of the [Twine 2.12.1 web release](https://github.com/klembot/twinejs/releases/tag/2.12.1). This uses a fresh browser context with local files only.
 

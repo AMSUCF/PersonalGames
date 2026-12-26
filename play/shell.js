@@ -3,7 +3,7 @@ import {find,btn,ico,icon,esc,toolNav,local,effects} from './ui.js';
 
 const game=find('#game'),world=find('#world'),bar=find('#bar'),view=find('#view'),panel=find('#panel');
 export const publicGame='https://anastasiasalter.net/PersonalGames/play.html';
-const filmURL=location.protocol==='file:'||window.offlineGame?'https://anastasiasalter.net/PersonalGames/':'./';
+const filmURL=location.protocol==='file:'||window.offlineGame?new URL('film.html',publicGame).href:'film.html';
 const audio=effects();
 export const sounds=()=>ico('sound',audio.on?'on':'off',audio.on?'Mute sound effects':'Enable sound effects');
 export const watch=(time=0,label='Watch film')=>`<a class="control watch" href="${filmURL}${time?'#t='+time:''}" target="_blank" rel="noopener">${icon('play')}${esc(label)}</a>`;

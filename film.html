@@ -1,0 +1,61 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Personal Games — Anastasia Salter · MLA 2027</title>
+<meta name="description" content="An eight-minute film and a playable essay in eight tools. Distant Coding and the Future of Procedural Authorship, an MLA 2027 talk by Anastasia Salter, University of Central Florida.">
+<link rel="icon" href="data:,">
+<link rel="stylesheet" href="film/player.css">
+</head>
+<body>
+<main id="player" aria-label="Personal Games, an eight-minute film by Anastasia Salter, University of Central Florida">
+  <canvas id="screen" aria-label="Personal Games — Distant Coding and the Future of Procedural Authorship"></canvas>
+  <div id="message" role="status"></div>
+  <header class="chrome">
+    <a href="./" class="brand" aria-label="MLA 2027 · Personal Games home" title="Back to Personal Games"><svg viewBox="0 0 28 26" aria-hidden="true"><path fill="#df5681" d="M1 15l13 7 13-7v4l-13 7-13-7z"/><path fill="#ff8b61" d="M1 9l13 7 13-7v4l-13 7-13-7z"/><path fill="#ffcf6e" d="M1 7l13-7 13 7-13 7z"/></svg>MLA 2027</a>
+    <div class="resources">
+      <div class="companion">
+        <a id="gameLink" href="play.html" target="_blank" rel="noopener" title="Play Reply Tomorrow" aria-label="Play the game Reply Tomorrow">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 6Q4 6 3 10l-2 7q1 5 5 1l2-3h8l2 3q4 4 5-1l-2-7q-1-4-4-4zM6 11h4m-2-2v4m7-2v.1m3-2v.1"/></svg>
+          <span><span class="long">Play </span>game</span>
+        </a>
+        <button id="gameCode" title="Audience QR code (G)" aria-label="Show QR code for the game" aria-haspopup="dialog">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 3h6v6H3zM15 3h6v6h-6zM3 15h6v6H3zM15 14v3h3v4m-4 0h-1m8-7h-1m1 6v1"/></svg>
+        </button>
+      </div>
+      <button id="sources" title="Citations" aria-haspopup="dialog">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 6Q7 3 2 5v14q5-2 10 1 5-3 10-1V5q-5-2-10 1v14"/></svg>Citations
+      </button>
+      <button id="script" title="Speaker notes (N)" aria-label="Speaker notes" aria-expanded="false">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3h12a2 2 0 0 1 2 2v10l-6 6H6a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2Z M14 21v-6h6M8 8h8M8 12h5"/></svg><span><span class="long">Speaker </span>notes</span>
+      </button>
+    </div>
+  </header>
+  <footer class="chrome">
+    <div id="scrub">
+      <div id="rail"></div><div id="dot"></div>
+      <input type="range" id="seek" aria-label="Playback position" min="0" max="480" step="0.01" value="0">
+      <output id="hint" hidden></output>
+    </div>
+    <div id="transport">
+      <button id="play" title="Play (Space)" aria-label="Play">
+        <svg viewBox="0 0 24 24" class="solid"><path d="M6 3.8Q6 2 7.7 3L21 11q1.5 1 0 2L7.7 21Q6 22 6 20.2Z"/></svg>
+      </button>
+      <button id="prev" title="Previous chapter" aria-label="Previous chapter"><svg viewBox="0 0 24 24" class="solid"><path d="M4 4h2.8v16H4zM20 4v16L7 12z"/></svg></button>
+      <button id="next" title="Next chapter" aria-label="Next chapter"><svg viewBox="0 0 24 24" class="solid"><path d="M17 4h2.8v16H17zM4 4v16l13-8z"/></svg></button>
+      <span id="clock"><b>0:00</b><span> / </span>8:00</span>
+      <i></i><span id="now">Opening</span>
+      <button id="list" title="Chapters (C)" aria-label="Chapters" aria-expanded="false">
+        <svg viewBox="0 0 24 24"><path d="M3 5h2m4 0h12M3 12h2m4 0h12M3 19h2m4 0h12" stroke-width="2.2"/></svg><span>Chapters</span>
+      </button>
+      <button id="sound" aria-label="Mute" title="Mute (M)"><svg viewBox="0 0 24 24"><path d="M3 9v6h4l5 4V5L7 9Z"/><path id="waves" d="M16 8q4 4 0 8M19 5q7 7 0 14"/></svg></button>
+      <button id="expand" aria-label="Fullscreen" title="Fullscreen (F)"><svg viewBox="0 0 24 24"><path d="M3 9V4h5M16 4h5v5M21 15v5h-5M8 20H3v-5" stroke-width="2.3"/></svg></button>
+    </div>
+  </footer>
+  <nav id="chapters" hidden aria-label="Chapters"></nav>
+</main>
+<aside id="notes" hidden aria-label="Speaker notes"></aside>
+<script type="module" src="film/player.js"></script>
+</body>
+</html>

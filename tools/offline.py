@@ -19,7 +19,8 @@ def load(name):
 def bundle(source, entry, imports, extra=''):
     # Data-URL modules have no base URL. Import maps keep the same static
     # and dynamic imports working in a file opened without a server.
-    html = load(source)
+    html = load(source).replace('href="./" class="brand"',
+                                'href="https://anastasiasalter.net/PersonalGames/" class="brand"')
     html = html.replace(f'<link rel="stylesheet" href="film/{entry}.css">',
                         '<style>' + load(f'film/{entry}.css') + '</style>')
     return html.replace(f'<script type="module" src="film/{entry}.js"></script>',
@@ -50,7 +51,7 @@ licenses = load('js/vendor/three-LICENSE.txt') + '\n' + load('fonts/OFL.txt')
 extra = ('<script type="text/plain" id="licenses">' + licenses + '</script>\n'
          '<script>window.filmAssets=' + json.dumps(assets) + '</script>\n')
 reader = modules.pop('film/reader.js')
-Path(sys.argv[1]).write_text(bundle('index.html', 'player', modules, extra), encoding='utf8')
+Path(sys.argv[1]).write_text(bundle('film.html', 'player', modules, extra), encoding='utf8')
 if len(sys.argv) >= 3:
     phone = {key: modules[key] for key in ('film/notes.js', 'film/timeline.js')}
     phone['film/reader.js'] = reader

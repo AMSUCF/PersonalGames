@@ -2,60 +2,85 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Personal Games — Anastasia Salter · MLA 2027</title>
-<meta name="description" content="An eight-minute film and a playable essay in eight tools. Distant Coding and the Future of Procedural Authorship, an MLA 2027 talk by Anastasia Salter, University of Central Florida.">
-<link rel="icon" href="data:,">
-<link rel="stylesheet" href="film/player.css">
+<meta name="theme-color" content="#130f31">
+<meta name="description" content="Distant Coding and the Future of Procedural Authorship. Watch Anastasia Salter’s eight-minute MLA 2027 talk, play Reply Tomorrow, or read the notes and references.">
+<link rel="canonical" href="https://anastasiasalter.net/PersonalGames/">
+<meta property="og:type" content="website">
+<meta property="og:title" content="Personal Games · Anastasia Salter · MLA 2027">
+<meta property="og:description" content="Distant Coding and the Future of Procedural Authorship. An eight-minute film and a playable essay.">
+<meta property="og:image" content="https://anastasiasalter.net/PersonalGames/landing/poster.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="Personal Games. A pixel heart glows on a computer above a violet lake at sunset.">
+<meta property="og:url" content="https://anastasiasalter.net/PersonalGames/">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="icon" href="landing/heart.svg" type="image/svg+xml">
+<script>
+  // Preserve the chapter and citation URLs shared before the film had its own page.
+  function filmLink(){
+    if(/^#(citations|t=\d{1,3}(?:\.\d+)?)$/.test(location.hash))
+      location.replace('film.html'+location.search+location.hash);
+  }
+  filmLink();
+  addEventListener('hashchange',filmLink);
+</script>
+<link rel="stylesheet" href="landing/site.css">
+<script src="landing/home.js" defer></script>
 </head>
-<body>
-<main id="player" aria-label="Personal Games, an eight-minute film by Anastasia Salter, University of Central Florida">
-  <canvas id="screen" aria-label="Personal Games — Distant Coding and the Future of Procedural Authorship"></canvas>
-  <div id="message" role="status"></div>
-  <header class="chrome">
-    <div class="brand"><svg viewBox="0 0 28 26" aria-hidden="true"><path fill="#df5681" d="M1 15l13 7 13-7v4l-13 7-13-7z"/><path fill="#ff8b61" d="M1 9l13 7 13-7v4l-13 7-13-7z"/><path fill="#ffcf6e" d="M1 7l13-7 13 7-13 7z"/></svg>MLA 2027</div>
-    <div class="resources">
-      <div class="companion">
-        <a id="gameLink" href="play.html" target="_blank" rel="noopener" title="Play Reply Tomorrow" aria-label="Play the game Reply Tomorrow">
-          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 6Q4 6 3 10l-2 7q1 5 5 1l2-3h8l2 3q4 4 5-1l-2-7q-1-4-4-4zM6 11h4m-2-2v4m7-2v.1m3-2v.1"/></svg>
-          <span><span class="long">Play </span>game</span>
-        </a>
-        <button id="gameCode" title="Audience QR code (G)" aria-label="Show QR code for the game" aria-haspopup="dialog">
-          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 3h6v6H3zM15 3h6v6h-6zM3 15h6v6H3zM15 14v3h3v4m-4 0h-1m8-7h-1m1 6v1"/></svg>
-        </button>
-      </div>
-      <button id="sources" title="Citations" aria-haspopup="dialog">
-        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 6Q7 3 2 5v14q5-2 10 1 5-3 10-1V5q-5-2-10 1v14"/></svg>Citations
-      </button>
-      <button id="script" title="Speaker notes (N)" aria-label="Speaker notes" aria-expanded="false">
-        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3h12a2 2 0 0 1 2 2v10l-6 6H6a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2Z M14 21v-6h6M8 8h8M8 12h5"/></svg><span><span class="long">Speaker </span>notes</span>
-      </button>
-    </div>
-  </header>
-  <footer class="chrome">
-    <div id="scrub">
-      <div id="rail"></div><div id="dot"></div>
-      <input type="range" id="seek" aria-label="Playback position" min="0" max="480" step="0.01" value="0">
-      <output id="hint" hidden></output>
-    </div>
-    <div id="transport">
-      <button id="play" title="Play (Space)" aria-label="Play">
-        <svg viewBox="0 0 24 24" class="solid"><path d="M6 3.8Q6 2 7.7 3L21 11q1.5 1 0 2L7.7 21Q6 22 6 20.2Z"/></svg>
-      </button>
-      <button id="prev" title="Previous chapter" aria-label="Previous chapter"><svg viewBox="0 0 24 24" class="solid"><path d="M4 4h2.8v16H4zM20 4v16L7 12z"/></svg></button>
-      <button id="next" title="Next chapter" aria-label="Next chapter"><svg viewBox="0 0 24 24" class="solid"><path d="M17 4h2.8v16H17zM4 4v16l13-8z"/></svg></button>
-      <span id="clock"><b>0:00</b><span> / </span>8:00</span>
-      <i></i><span id="now">Opening</span>
-      <button id="list" title="Chapters (C)" aria-label="Chapters" aria-expanded="false">
-        <svg viewBox="0 0 24 24"><path d="M3 5h2m4 0h12M3 12h2m4 0h12M3 19h2m4 0h12" stroke-width="2.2"/></svg><span>Chapters</span>
-      </button>
-      <button id="sound" aria-label="Mute" title="Mute (M)"><svg viewBox="0 0 24 24"><path d="M3 9v6h4l5 4V5L7 9Z"/><path id="waves" d="M16 8q4 4 0 8M19 5q7 7 0 14"/></svg></button>
-      <button id="expand" aria-label="Fullscreen" title="Fullscreen (F)"><svg viewBox="0 0 24 24"><path d="M3 9V4h5M16 4h5v5M21 15v5h-5M8 20H3v-5" stroke-width="2.3"/></svg></button>
-    </div>
-  </footer>
-  <nav id="chapters" hidden aria-label="Chapters"></nav>
+<body class="home">
+<div class="landscape" aria-hidden="true">
+  <div class="horizon"></div>
+  <div class="evening"></div>
+  <div class="stars"></div>
+</div>
+<header class="mast">
+  <div class="event"><img src="landing/heart.svg" width="36" height="34" alt="">MLA 2027</div>
+  <nav aria-label="Talk resources">
+    <a href="notes.html" data-signal="notes">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3h12a2 2 0 0 1 2 2v10l-6 6H6a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2ZM14 21v-6h6M8 8h8M8 12h5"/></svg>Talk notes
+    </a>
+    <a href="references.html" data-signal="book">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5.5Q7.5 3 2 5v14q5-2 10 .8 5-2.8 10-.8V5q-5.5-2-10 .5v14.3"/></svg>References
+    </a>
+  </nav>
+  <a class="website" href="https://anastasiasalter.net/">anastasiasalter.net
+    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 19 19 5M7 5h12v12"/></svg>
+  </a>
+</header>
+<main class="bill">
+  <h1><img src="landing/personal.svg" alt="Personal" width="316" height="65" fetchpriority="high"> <img src="landing/games.svg" alt="Games" width="220" height="65" fetchpriority="high"></h1>
+  <p class="subtitle">Distant Coding and the Future<br> of Procedural Authorship</p>
+  <p class="author"><strong>Anastasia Salter</strong><span>University of Central Florida</span></p>
+  <div class="island" aria-hidden="true"><div class="computer">
+    <img src="landing/island.png" alt="" fetchpriority="high" width="288" height="248">
+    <div class="glass"><div class="signal"></div></div>
+  </div></div>
+  <div class="paths">
+    <a class="watch" href="film.html" data-signal="video">
+      <svg viewBox="0 0 18 20" aria-hidden="true"><path fill="currentColor" stroke="none" d="M2 2q0-2.2 2-1l13 8q1.5 1 0 2L4 19q-2 1.2-2-1Z"/></svg>
+      Watch video <time datetime="PT8M">8:00</time>
+    </a>
+    <a class="game" href="play.html" data-signal="game" aria-label="Play game · Reply Tomorrow">
+      <svg viewBox="0 0 28 24" aria-hidden="true"><path d="M9 5H7Q4 5 3 9L1.4 17Q1 20 3.5 20q1.6 0 3.6-2l2.4-2.5h9L21 18q2 2 3.5 2 2.5 0 2.1-3L25 9q-1-4-4-4h-3l-2 1h-4l-2-1Z M6.5 10.8h5M9 8.3v5m8.5-1.3h.1m3-3h.1"/></svg>
+      Play game
+    </a>
+  </div>
 </main>
-<aside id="notes" hidden aria-label="Speaker notes"></aside>
-<script type="module" src="film/player.js"></script>
+<button class="share" type="button" aria-haspopup="dialog" hidden>
+  <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 3h6v6H3zm12 0h6v6h-6zM3 15h6v6H3zm12-1v3h3v4m-4 0h-1m8-7h-1m1 6v1"/></svg>Share
+</button>
+<dialog id="share" aria-labelledby="share-title">
+  <header><h2 id="share-title">Share Personal Games</h2>
+    <form method="dialog"><button aria-label="Close" autofocus><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m5 5 14 14M5 19 19 5"/></svg></button></form>
+  </header>
+  <img src="landing/talk-qr.svg" width="492" height="492" alt="Scan to open the talk, game, notes and references.">
+  <div class="address">
+    <p>Scan for the video, game, notes and references.</p>
+    <a href="https://anastasiasalter.net/PersonalGames/">anastasiasalter.net/<wbr>PersonalGames/</a>
+    <button type="button" id="copy"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 7h13v14H7zM3 16V3h13"/></svg><span aria-live="polite">Copy link</span></button>
+  </div>
+</dialog>
 </body>
 </html>

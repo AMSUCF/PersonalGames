@@ -14,7 +14,8 @@ svg.solid,.brand svg{stroke:none;fill:currentColor}
 .quiet .chrome{opacity:0;pointer-events:none}
 .quiet canvas{cursor:none}
 header{top:0;padding-top:calc(var(--pad) + 7px);padding-bottom:38px;display:flex;align-items:center;justify-content:space-between;background:linear-gradient(#08071b80,transparent)}
-.brand{text-shadow:0 1px 6px #150c26;display:flex;align-items:center;gap:13px;font:bold 14px Arial;letter-spacing:2.8px}
+.brand{color:inherit;text-decoration:none;text-shadow:0 1px 6px #150c26;display:flex;align-items:center;gap:13px;font:bold 14px Arial;letter-spacing:2.8px}
+.brand:hover{color:#ffdb9d}
 .brand svg{height:27px;width:29px}
 .resources{display:flex;gap:8px}
 .resources :is(button,#gameLink){font-size:14px;font-weight:600;border-radius:22px;background:#201d3a99;padding:10px 17px;border:1px solid #ddd9ff44;backdrop-filter:blur(10px)}
