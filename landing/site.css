@@ -61,7 +61,7 @@ html:has(.home){overflow-x:clip}
 }
 .bill h1{width:100%;position:relative;font-size:0;margin:0 0 0 -.68%;filter:drop-shadow(0 5px 1px #15072d85)}
 .bill h1 img{display:block;width:100%;height:auto}
-.bill h1 img+img{width:69.62%;margin-top:1.58%}
+.bill h1 img+img{width:82.91%;margin-top:1.58%}
 .subtitle{
   color:#fff5eb;line-height:1.23;font-weight:500;
   font-size:max(22px,2.24 * var(--unit));margin:calc(1.8 * var(--unit)) 0 0;
@@ -234,13 +234,13 @@ dialog img{width:min(88%,55svh,max(150px,94svh - 280px));height:auto;display:blo
   clip-path:polygon(44% 0,56% 0,56% 22%,67% 22%,67% 33%,78% 33%,78% 44%,100% 44%,100% 56%,78% 56%,78% 67%,67% 67%,67% 78%,56% 78%,56% 100%,44% 100%,44% 78%,33% 78%,33% 67%,22% 67%,22% 56%,0 56%,0 44%,22% 44%,22% 33%,33% 33%,33% 22%,44% 22%);
   background:#ffefac
 }
-.bill h1::after{width:6.25%;top:59%;left:75.8%}
-.bill h1::before{width:3.1%;top:75%;left:82.6%;background:var(--peach)}
+.bill h1::after{width:6.25%;top:59%;left:88.7%}
+.bill h1::before{width:3.1%;top:75%;left:95.5%;background:var(--peach)}
 .stars::before{width:clamp(12px,1.2vw,26px);left:5%;top:38%;background:#deb1ff}
 .stars::after{width:clamp(10px,1vw,20px);left:58%;top:84%;background:#ffe8a9}
 @media(max-aspect-ratio:1/1), (max-width:525px) and (max-aspect-ratio:6/5){
-  .bill h1::after{width:7.5%;top:63%;left:90%}
-  .bill h1::before{width:5.2%;top:75%;left:4%}
+  .bill h1::after{width:7.5%;top:63%;left:95%}
+  .bill h1::before{width:5.2%;top:75%;left:0}
   .stars::before{left:6%;top:19%}
   .stars::after{left:89%;top:36%}
 }

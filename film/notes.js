@@ -1,9 +1,9 @@
 // One spoken script for the player, phone reader and printed copy.
 // Times are seconds from the first frame. Sources are separate from spoken text.
 export const notes = [
-  [0, 'Since my dissertation, I’ve been asking what makes a game personal. Millions of players can hear a creative voice of one.'],
-  [10, 'I followed that voice from What Is Your Quest? to Adventure Games, with Aaron Reed and John Murray.'],
-  [19, 'In Toby Fox’s Undertale, I can spare a monster.'],
+  [0, 'One name up there. Mine. But nobody makes a game alone. Whole communities build and maintain the tools that shape it.'],
+  [10, 'Agentic AI draws on an even less visible collective. What makes a game personal? I’ve asked that since my dissertation.'],
+  [19, 'I hear Toby Fox when Undertale lets me spare a monster.'],
 
   [24, 'Let’s start with Logo. Tell the turtle to go forward forty-four steps. If it turns the wrong way, walk the square yourself. Forward. Right. Repeat.'],
   [37, 'Now teach Logo a word. Draw a square, turn ten degrees, do it again. Thirty-six squares make one flower.'],
@@ -17,9 +17,9 @@ export const notes = [
   [97, 'One line of ActionScript sets it looping. In our book on Flash, John Murray and I traced how the web became a stage for animation and play.'],
   [110, 'Apple kept Flash off the iPhone. Adobe retired the player. Artist Nathalie Lawhead asks how digital history can vanish “without much of a trace.”'],
 
-  [122, 'Infocom gave writers ZIL, a language for interactive fiction. Amy Briggs used it to write a romance, Plundered Hearts.'],
-  [131, 'At Sierra, in-house tools helped writers script adventures room by room. With Adventure Game Studio, I can paint where I’ll walk and mark a door.'],
-  [144, 'I decide who’s behind it. Of course it’s a cat. A whole community of makers keeps this free tool alive.'],
+  [122, 'I traced interactive fiction in What Is Your Quest? and, with Aaron Reed and John Murray, in Adventure Games.'],
+  [131, 'Amy Briggs wrote Plundered Hearts in Infocom’s ZIL. Sierra built tools for writers. In Adventure Game Studio, I paint a path and mark a door.'],
+  [144, 'Of course it’s a cat. I chose who’s behind that door. A whole community of makers keeps this free tool alive.'],
 
   [154, 'Graham Nelson designed Inform Seven to feel “more like writing than coding,” as he told NarraScope. Two sentences in natural language build a study and a garden.'],
   [166, 'He encouraged students to “make new verbs and relationships of their own.” Let’s try one with my philosophical robot.'],
@@ -37,7 +37,7 @@ export const notes = [
   [264, 'What if the eighth tool could eat all that cultural software?'],
 
   [270, '“Make me a game about evading ocean monsters.” Which is to say, make a game about opening my inbox.'],
-  [280, 'With Claude Code or Codex, I can use ordinary language, supply sketches, even specify what I refuse.'],
+  [280, 'When Claude Code or Codex answers me, whose code, tutorials, and forum posts helped train the model?'],
   [288, 'In Simon Willison’s words, “An LLM agent runs tools in a loop to achieve a goal.” Read. Write. Run. Check.'],
   [298, 'There’s my inbox. A coding agent can read a platform’s source code, run its tools, rebuild its editor, and become the platform I write in.'],
 
@@ -58,6 +58,6 @@ export const notes = [
   [434, 'For Emily Johnson and me, critical making opens “an avenue for reflection.” Reject that template. Supplement the prompt with your own memories.'],
   [446, 'Extend the editor. Give it an undo button. Critique it. Can another writer open the project, change the rules, surprise you?'],
 
-  [458, 'I directed a coding agent to make this film. You can hear a creative voice of one in a work many hands helped make.'],
-  [470, 'So I’ll borrow that verb from Undertale. As agents swallow our tools, what will we choose to spare? Thank you.'],
+  [458, 'I directed a coding agent to make this film. You can hear a creative voice of one. How long should the credits run?'],
+  [470, 'One name again. I’ll borrow that verb from Undertale. As agents swallow our tools, what will we choose to spare? Thank you.'],
 ];

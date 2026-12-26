@@ -29,7 +29,7 @@ async function main(){
     return "file '"+file.replaceAll("'","'\\''")+"'\nduration "+v.duration+'\n';
   }).join('');
   assert.equal(frames,rate*duration);
-  const meta=[';FFMETADATA1','title=Personal Games','artist=Anastasia Salter',
+  const meta=[';FFMETADATA1','title=Personal Games?','artist=Anastasia Salter',
     'comment=Distant Coding and the Future of Procedural Authorship'];
   for(const [i,[start,name,,,year]] of chapters.entries()){
     const end=chapters[i+1]?.[0]??duration;

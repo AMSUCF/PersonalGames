@@ -8,9 +8,9 @@ const audio=effects();
 export const sounds=()=>ico('sound',audio.on?'on':'off',audio.on?'Mute sound effects':'Enable sound effects');
 export const watch=(time=0,label='Watch film')=>`<a class="control watch" href="${filmURL}${time?'#t='+time:''}" target="_blank" rel="noopener">${icon('play')}${esc(label)}</a>`;
 function logo(){
-  const name=icon('heart')+'<span>Personal Games</span>';
+  const name=icon('heart')+'<span>Personal Games?</span>';
   if(window.playOnly)return `<a href="${publicGame}" class="brand" target="_blank" rel="noopener">${name}</a>`;
-  return btn('home',name,'brand','aria-label="Personal Games, return to title"');
+  return btn('home',name,'brand','aria-label="Personal Games? Return to the game title"');
 }
 const reduce=matchMedia('(prefers-reduced-motion:reduce)');
 let toastTimer;
@@ -120,7 +120,7 @@ export function run(routes){
       <p>Make your own semester for a colleague. Seven tools will shape it. Give it to the coding agent and see what happens to the people in your inbox.</p>
       <p>These are tiny interpretations of the tools. The coding agent is a local simulation. Nothing you write is sent to an AI service.</p>
       <p class="muted">Made with a coding agent. Artwork drawn in code. Pixelify Sans and Silkscreen are used under the SIL Open Font License.</p>
-      <div class="stack">${watch(0,'Watch Personal Games · 8:00')}<a href="${filmURL}#citations" target="_blank" rel="noopener">Books, projects and quotations ${icon('next')}</a></div>`);
+      <div class="stack">${watch(0,'Watch Personal Games? · 8:00')}<a href="${filmURL}#citations" target="_blank" rel="noopener">Books, projects and quotations ${icon('next')}</a></div>`);
   }
   function menu(){
     const chapter={inspect:337,spare:434,edition:414}[section]??tools[screen.index]?.[3];

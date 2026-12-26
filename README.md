@@ -1,10 +1,12 @@
-# Personal Games
+# Personal Games?
 
 **Distant Coding and the Future of Procedural Authorship**
 
 Anastasia Salter · University of Central Florida
 
-An **eight-minute** Three.js film for MLA 2027. A pixel heart passes through Logo, HyperCard, Flash, Adventure Game Studio, Inform 7, Twine and Bitsy. The talk asks how a game can carry a creative voice of one and what happens when a coding agent becomes the tool a writer works in.
+An **eight-minute** Three.js film for MLA 2027. A game can carry a creative voice of one even as whole communities build and maintain the tools that shape it. Whose work becomes harder to see when a coding agent helps make the game?
+
+A pixel heart travels through Logo, HyperCard, Flash, Adventure Game Studio, Inform 7, Twine and Bitsy before a coding agent takes up the same task.
 
 [Talk homepage](https://anastasiasalter.net/PersonalGames/) · [Watch the video](https://anastasiasalter.net/PersonalGames/film.html) · [Play Reply Tomorrow](https://anastasiasalter.net/PersonalGames/play.html) · [Talk notes](https://anastasiasalter.net/PersonalGames/notes.html) · [References](https://anastasiasalter.net/PersonalGames/references.html) · [Anastasia Salter](https://anastasiasalter.net/)
 

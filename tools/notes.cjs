@@ -35,7 +35,7 @@ const {join}=require('node:path');
     sheets.push({label:'Citations',content,refs:true});
   }
   const html=sheets.map(({label,content,refs},i)=>
-    '<article class="'+(refs?'refs':'spoken')+'"><header><div><strong>Personal Games</strong>'+
+    '<article class="'+(refs?'refs':'spoken')+'"><header><div><strong>Personal Games?</strong>'+
     '<div class="byline">Anastasia Salter · University of Central Florida · MLA 2027</div></div>'+
     '<b>'+label+'</b></header><section>'+content+'</section>'+
     '<footer><a class="phone" href="'+publicNotesURL+'">'+
@@ -46,7 +46,7 @@ const {join}=require('node:path');
   try{
     const page=await browser.newPage();
     await page.setContent(`<!doctype html><html lang="en"><meta charset="utf-8">
-    <title>Personal Games · Speaker notes · Anastasia Salter · MLA 2027</title>
+    <title>Personal Games? · Speaker notes · Anastasia Salter · MLA 2027</title>
     <style>
     @font-face{font-family:Pixel;src:url(data:font/woff2;base64,${font})}
     @page{size:Letter;margin:0}

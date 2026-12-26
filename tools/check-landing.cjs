@@ -48,7 +48,9 @@ async function check(){
       assert.equal(await signal(),position);
     }
     await p.mouse.move(0,0);
-    assert(await p.getByRole('heading',{name:'Personal Games'}).isVisible());
+    assert(await p.getByRole('heading',{name:'Personal Games?',exact:true}).isVisible());
+    assert((await p.title()).startsWith('Personal Games?'));
+    assert((await p.locator('meta[property="og:title"]').getAttribute('content')).startsWith('Personal Games?'));
     assert.equal(await home.locator('time').innerText(),'8:00');
     for(const [width,height] of [[1920,1080],[1280,720],[1024,768],[960,540],[568,320],
       [844,390],[768,1024],[390,844],[375,667],[320,568],[530,530]]){
@@ -78,18 +80,22 @@ async function check(){
 
     await p.getByText('Talk notes',{exact:true}).click();
     await p.locator('.cue').first().waitFor();
+    assert.equal(await p.locator('h1').textContent(),'Personal Games?');
     assert.equal(await p.locator('.cue').count(),notes.length);
     await p.goBack();
     await p.locator('.game').click();
     await p.locator('[data-act=sample]').waitFor();
+    assert.equal(await p.locator('#bar .brand span').textContent(),'Personal Games?');
     assert.equal(await href('.watch'),base+'film.html');
     await p.goBack();
     await p.locator('.watch').click();
     await p.waitForFunction(()=>window.film?.time===0);
+    assert((await p.title()).startsWith('Personal Games?'));
     await p.locator('.brand').click();
     assert.equal(p.url(),base);
     await p.getByText('References',{exact:true}).click();
     await p.locator('#reading article').first().waitFor();
+    assert.equal(await p.locator('.event').textContent(),'Personal Games?');
     assert.deepEqual(await p.locator('#topics a').allTextContents(),sources.map(group=>group.name));
     const rows=await p.locator('#reading article').evaluateAll(items=>items.map(row=>[
       row.querySelector('h3 a').textContent,row.querySelector('h3 a').getAttribute('href'),

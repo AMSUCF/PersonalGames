@@ -1,6 +1,6 @@
 /* ============================================================
    deck.js  (PER DECK — the talk itself)
-   Personal Games: Distant Coding and the Future of Procedural
+   Personal Games? — Distant Coding and the Future of Procedural
    Authorship — Anastasia Salter
 
    A talk in eight tools. Each section is an authoring tool's
@@ -17,8 +17,8 @@
    ============================================================ */
 
 const DECK = {
-  title: 'Personal Games',
-  short: 'PERSONAL GAMES',
+  title: 'Personal Games?',
+  short: 'PERSONAL GAMES?',
   speaker: '',
   guide: 'author',               // the author appears as an NPC, redrawn per tool; the roaming guide stays hidden
   layout: { world: { w: 320, h: 180 }, narration: 'window' },
@@ -52,11 +52,11 @@ const SCENES = [
   // ------------------------------------------------------------ opening
   { // 0 — title: the eight tools, still dark
     section: 'open', room: 'quilt', title: true,
-    panel: { type: 'title', kicker: 'A TALK IN EIGHT TOOLS', title: 'Personal Games',
+    panel: { type: 'title', kicker: 'A TALK IN EIGHT TOOLS', title: 'Personal Games?',
       sub: 'Distant Coding and the Future of Procedural Authorship',
       byline: '<strong>Anastasia Salter</strong><br>University of Central Florida', box: { x: 250, y: 150, w: 780 } },
     dialogue: 'Eight tools that promised you would not have to be a programmer.',
-    notes: 'Welcome. This is a talk in eight tools. Every screen you are about to see is drawn in code, and the deck itself was made by directing an agent: it is one of my examples, so hold that thought.',
+    notes: 'One name up there. Mine. But nobody makes a game alone. Whole communities build and maintain the tools that shape it. I’ve been asking since my dissertation how we hear a creative voice of one in all that collective work.\n\nI directed a coding agent to make this deck. Whose code, tutorials, and forum posts helped train the model? Agentic AI makes those contributions even harder to see. Let’s look at eight tools and the people behind them.',
   },
   { // 1 — the framing: HyperCard, Flash, Twine light up, then the rest
     section: 'open', room: 'quilt', cue: ['hc', 'three', 'all'],

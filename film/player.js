@@ -99,7 +99,7 @@ function openNotes(){
   popup=window.open('','mla-speaker','width=680,height=850');
   if(!popup)return;
   const doc=popup.document;
-  doc.title='Speaker notes · Personal Games';
+  doc.title='Speaker notes · Personal Games?';
   doc.documentElement.lang='en';
   doc.head.append(document.querySelector('link[rel=stylesheet],style').cloneNode(true));
   doc.body.className='detached';
@@ -287,7 +287,7 @@ function screeningCopy(file){
   v.onloadedmetadata=()=>{
     if(!Number.isFinite(v.duration)||Math.abs(v.duration-duration)>.05||!v.videoWidth){
       v.onerror=null;v.removeAttribute('src');URL.revokeObjectURL(url);
-      warning('Choose the eight-minute screening copy of Personal Games.');
+      warning('Choose the eight-minute screening copy of “Personal Games?”');
       return;
     }
     const resume=playing;
