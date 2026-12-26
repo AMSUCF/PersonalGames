@@ -2,14 +2,15 @@ import * as T from '../js/vendor/three.module.js';
 import {group, surface, ease, random} from './shared.js';
 import {flare,sparks} from './radiance.js';
 
-// The five jackets are Salter’s own book images. Keep the printed aspect
+// The jackets are Salter’s own book images. Keep the printed aspect
 // ratios. A unit here is the height of one volume, including the boards.
 const bindings={
   quest:     ['quest.jpg',    'WHAT IS YOUR QUEST?', '#5b345b','#ffce78'],
   outsider:  ['outsider.jpg', 'ADVENTURE GAMES',     '#242458','#ffbc44'],
   undertale: ['undertale.jpg','UNDERTALE',           '#431132','#ff645a'],
   flash:     ['flash.jpg',    'F L A S H',           '#32255d','#ff488e'],
-  twining:   ['twining.png',  'T W I N I N G',       '#183b83','#76eaff']
+  twining:   ['twining.png',  'T W I N I N G',       '#183b83','#76eaff'],
+  making:    ['making.jpg',   'CRITICAL MAKING IN THE AGE OF AI', '#12413d','#ec382e']
 };
 
 function spineLabel(base,foil,name){
@@ -70,7 +71,10 @@ function leaves(){
 export async function volume(parent,id){
   const [file,name,base,foil]=bindings[id],url='images/books/'+file;
   const map=await new T.TextureLoader().loadAsync(window.filmAssets?.[url]??url);
-  map.colorSpace=T.SRGBColorSpace;map.anisotropy=4;
+  // Filter the tiny coloured stitches as ink coverage. Linear-light
+  // mipmaps on the glossy bindings would wash them into the pale cloth.
+  const linen=id==='making';
+  map.colorSpace=linen?T.NoColorSpace:T.SRGBColorSpace;map.anisotropy=4;
   const w=map.image.width/map.image.height,depth=.115;
   const root=group(parent);
   const cloth=new T.MeshBasicMaterial({color:base});
@@ -90,6 +94,7 @@ export async function volume(parent,id){
   // Convert to display RGB here, before the film's bloom and grain pass.
   const shine={value:0};
   const jacket=new T.ShaderMaterial({
+    defines:linen?{LINEN:1}:{},
     uniforms:{jacket:{value:map},shine},
     vertexShader:`
       varying vec2 v;
@@ -101,11 +106,20 @@ export async function volume(parent,id){
       uniform sampler2D jacket;
       uniform float shine;
       void main(){
-        vec3 c=pow(texture2D(jacket,v).rgb,vec3(.45455));
+        vec3 ink=texture2D(jacket,v).rgb;
+        #ifdef LINEN
+          float dye=max(ink.r,max(ink.g,ink.b))-min(ink.r,min(ink.g,ink.b));
+          vec3 c=.92*pow(ink,vec3(1.33+1.82*smoothstep(.04,.21,dye)));
+        #else
+          vec3 c=pow(ink,vec3(.45455));
+        #endif
         float fold=1.-smoothstep(.0,.021,abs(v.x-.041));
         float rim=1.-smoothstep(.0,.012,abs(v.x-.022));
         float x=v.x+.49*v.y-shine;
         float glint=.12*exp(-50.*x*x)+.16*exp(-460.*x*x);
+        #ifdef LINEN
+          glint*=.14;
+        #endif
         float edge=min(min(v.x,1.-v.x),min(v.y,1.-v.y));
         c*=.93+.06*v.y-.23*fold;
         c+=vec3(1.,.94,.84)*(glint+.16*rim+.15*(1.-smoothstep(.0,.006,edge)));
@@ -121,7 +135,8 @@ export async function volume(parent,id){
   tab.add(new T.Mesh(new T.ShapeGeometry(ribbon),new T.MeshBasicMaterial({color:foil,side:T.DoubleSide})));
   const glint=flare(root,foil,.47,true);
   glint.position.set(w*.46,.486,.08);
-  const illuminate=id==='twining'?followType(root,w):stardust(tab,foil);
+  // In the hoop scene a real length of thread takes the place of the sparks.
+  const illuminate=id==='twining'?followType(root,w):linen?null:stardust(tab,foil);
   root.visible=false;
   return (age,x,y,z,height,pitch,yaw,roll)=>{
     root.visible=height>.0001;
@@ -131,9 +146,10 @@ export async function volume(parent,id){
     root.rotation.set(pitch,yaw,roll,'ZXY');
     tab.rotation.z=.18*Math.sin(5*age)+roll*.5;
     tab.rotation.x=.28*Math.sin(3.91*age);
-    illuminate(age);
+    illuminate?.(age);
     const sweep=ease(1.06,2.74,age);
     shine.value=-.5+2.6*sweep;
     glint.material.opacity=.97*Math.exp(-80*(sweep-.74)**2);
+    return tab;
   };
 }

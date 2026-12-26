@@ -1,10 +1,11 @@
 // The screen becomes a printing bed. An edition of identical stars, a slash
 // of red ink, a garden of cut paper, and finally an eye examining the print.
 import * as T from '../js/vendor/three.module.js';
-import {group,random,ease,clamp,heart} from './shared.js';
-import {mix,sprite} from './field.js';
+import {group,random,ease,heart} from './shared.js';
+import {sprite} from './field.js';
 import {flare,stroke,sparks} from './radiance.js';
-import {enamel,outline} from './enamel.js';
+import {outline} from './enamel.js';
+import {needlepoint} from './stitch.js';
 import {types} from './woodtype.js';
 const {sin,cos,PI}=Math,tau=PI*2;
 const dark='#0c2330',cream='#ffebc6',blue='#155881',teal='#109585',red='#eb3828',yellow='#ffbd2b';
@@ -32,15 +33,29 @@ function print(scene){
         vec3 sea=vec3(.008,.20,.25);
         vec3 black=vec3(.026,.024,.081);
         float a=atan(p.y,p.x),r=length(p);
-        vec3 color=mix(black,vec3(.141,.074,.296),max(0.,1.-r));
-        float page=smoothstep(-.022,.022,2.5*smoothstep(.4,2.5,t)-1.22-d.x+.014*grain);
-        color=mix(color,chalk,page);
+        vec3 color=chalk;
+        float page=smoothstep(4.26,4.83,t);
+        // A gridded cutting mat under the book. As the camera passes
+        // through the embroidery hoop its linen becomes the printing bed.
+        if(t<4.83){
+          vec2 uv=d*10.+vec2(.06*t,-.087*t);
+          vec2 grid=abs(fract(uv)-.5);
+          vec2 tick=abs(fract(uv*5.)-.5);
+          float line=1.-smoothstep(.0,.021,min(grid.x,grid.y));
+          float fine=1.-smoothstep(.0,.07,min(tick.x,tick.y));
+          vec3 mat=vec3(.027,.18,.251)+vec3(.012,.194,.154)*(1.-r);
+          mat+=vec3(.35,.83,.76)*(.127*line+.048*fine);
+          color=mix(black,vec3(.141,.074,.296),max(0.,1.-r));
+          color=mix(color,mat,smoothstep(-.012,.012,2.5*smoothstep(.19,1.66,t)-1.22-d.x));
+          color=mix(color,chalk,page);
+        }
         float contrast=smoothstep(3.5,5.9,t);
         color-=dots*vec3(.09,.24,.25)*page*smoothstep(.32,.72,r)*contrast;
         float flash=1.-smoothstep(0.,.025,r+.008*grain+.05*sin(a*6.+t*1.4)-1.2*smoothstep(6.8,8.85,t));
+        flash*=smoothstep(6.79,7.02,t);
         color=mix(color,vec3(1.,.668,.084),flash);
         float roundel=1.-smoothstep(-.009,.009,length(p+vec2(.011,.06))-.54*smoothstep(7.2,9.,t));
-        color=mix(color,coral,roundel);
+        color=mix(color,coral,roundel*smoothstep(7.18,7.43,t));
         color-=.052*dots*flash;
         vec2 q=p*turn(.18*t);
         float rays=smoothstep(-.05,.07,cos(24.*a+.88*t));
@@ -59,7 +74,6 @@ function print(scene){
   return t=>clock.value=t;
 }
 function edition(scene){
-  const {star,update}=enamel(scene);
   const stamps=group(scene),shape=new T.Shape();
   const p=outline(5.76);
   shape.moveTo(...p[0]);for(const q of p.slice(1))shape.lineTo(...q);shape.closePath();
@@ -68,28 +82,20 @@ function edition(scene){
   stamps.add(cast);cast.frustumCulled=false;
   const piece=new T.Object3D();
   const slash=stroke(scene,133,red,6.8,{solid:true});
-  const flash=flare(scene,'#ffa448',120);flash.position.z=-3;
   return t=>{
-    const leave=ease(.77,2.09,t),shrink=ease(1.63,3.14,t);
-    star.visible=t<3.17;
-    star.position.set(0,2.2*(1-shrink),0);
-    star.rotation.set(.11*(1-leave),-.13+tau*leave,.12*cos(2*t)*(1-leave));
-    star.scale.setScalar(1.09-.87*shrink);
-    update(20+t,1,1,1-ease(1.41,2.39,t),0,shrink);
-    flash.material.opacity=.5*(1-leave);
-    stamps.rotation.z=.12*(1-shrink)+.096*sin(t*1.46)*shrink;
-    stamps.visible=t>1.65&&t<9.3;
+    stamps.rotation.z=.096*sin(t*1.46);
+    stamps.visible=t>4.18&&t<9.3;
     if(!stamps.visible){slash.mesh.visible=false;return;}
-    const divide=ease(4.31,5.84,t);
+    const divide=ease(4.61,5.84,t);
     let n=0;
     for(let j=-6;j<=6;j++)for(let i=-9;i<=9;i++){
       const r=Math.hypot(i,j),key=Math.abs(cos(i*.55+j*124));
-      const born=ease(1.89+r*.16,2.76+r*.16,t);
+      const born=ease(4.36+r*.079,4.79+r*.079,t);
       const exit=ease(6.23+key*.61,7.66+key*1.09,t);
       const x=i*12.79,y=j*12.19;
       const f=Math.sign(y-x*.085)||1;
       const push=f*divide*(18-Math.min(15,Math.abs(y)*.22));
-      piece.position.set(x+(key-.52)*214*exit,y+push+f*exit*85,-8*shrink+9*exit*sin(i));
+      piece.position.set(x+(key-.52)*214*exit,y+push+f*exit*85,-8+9*exit*sin(i));
       piece.scale.setScalar(Math.max(.0001,born*(1-exit)));
       piece.rotation.set(PI*(1-born),exit*i,.19*(1-born)+2.89*exit*f);
       piece.updateMatrix();cast.setMatrixAt(n++,piece.matrix);
@@ -264,14 +270,15 @@ function inspection(scene,rnd){
     mote.commit();
   };
 }
-export function critical(){
+export async function critical(){
   const scene=new T.Scene(),camera=new T.PerspectiveCamera(48,16/9,.12,810);
+  const sew=await needlepoint(scene);
   const rnd=random(427),page=print(scene),stamp=edition(scene),flowers=garden(scene,rnd),look=inspection(scene,rnd);
   const words=['REJECT','SUPPLEMENT','EXTEND','CRITIQUE'].map((w,i)=>
     types(scene,w,[dark,cream,yellow,dark][i],[blue,dark,red,'#ffd232'][i],i));
   const dates=[[4.56,7.83],[7.76,11.63],[11.62,15.68],[15.68,19.84]];
   return {scene,camera,update(t){
-    page(t);stamp(t);flowers(t);look(t);
+    page(t);sew(t);stamp(t);flowers(t);look(t);
     words.forEach((show,i)=>show(t,...dates[i]));
     const focus=ease(19.23,23.42,t);
     camera.position.set(3.12*sin(t*.87)*(1-focus),2.4*cos(.86*t)*(1-focus),100+1.79*cos(1.55*t));

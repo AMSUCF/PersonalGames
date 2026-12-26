@@ -100,12 +100,12 @@ For predictable frame pacing on a projection computer, press **V** and choose th
 
 - `film/timeline.js` defines the 480-second clock and 17 chapter boundaries. Each scene evaluates the same movements at a given local time, including when you seek backwards.
 - `film/notes.js` holds the script for the presenter, the lightweight phone reader in `notes.html`, and the printable PDF. `film/sources.js` holds the linked citations and source locations.
-- `film/books.js` binds the five [book covers from the author’s site](https://anastasiasalter.net/books.html) to animated volumes in the opening, Flash and Twine sequences. The jacket art in `images/books/` is credited to the corresponding publications in Citations.
+- `film/books.js` binds six covers to animated volumes. The opening, Flash and Twine sequences use [five covers from the author’s site](https://anastasiasalter.net/books.html). The [*Critical Making in the Age of AI* cover](https://github.com/AMSUCF/AuthorFunctionSlides/blob/main/making.jpg) comes from Salter’s Author Function slides. The corresponding publications are listed in Citations.
 - `film/studio.js` overlaps the outgoing and incoming cameras. `optics.js` handles the transitions, glow and grain. `radiance.js` draws the moving trails and particle fields.
 - `home.js`, `early.js`, `middle.js` and `late.js` take the viewer through the first seven tools. `constellations.js` turns their forms into the waiting prompt.
 - `prompt.js`, `typewater.js`, `sea.js`, `coral.js` and `distant.js` illustrate the agent loop, ocean chase and collision test. They share the ship and envelope geometry in `vessel.js`.
 - `defaults.js` turns repeated websites into the birthday hat. `personal.js` uses the three original game images to enter animated interpretations of Rue Saint-Paul, the underwater inbox and Marginalia’s shop.
-- `archive.js` and `enamel.js` rebuild the Flash star. `critical.js` and `woodtype.js` stage the closing verbs before the return to the opening machine.
+- `archive.js` and `enamel.js` rebuild the Flash star. At [7:14](https://anastasiasalter.net/PersonalGames/#t=434), `stitch.js` carries the cross-stitching from Johnson and Salter’s book jacket into the star. `critical.js` turns the stitched star into a repeating print and `woodtype.js` stages the closing verbs.
 
 ## Export and check
 

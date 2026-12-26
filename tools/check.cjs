@@ -1,5 +1,6 @@
 // Integration checks for the single-file film. Playwright serves the one
 // selected file from memory and rejects all other network requests.
+/* global film, filmAssets */
 const {chromium}=require('playwright');
 const assert=require('node:assert/strict');
 const path=require('node:path');
@@ -124,7 +125,9 @@ async function check(){
     await p.waitForFunction(()=>!document.querySelector('#player.quiet'));
     await p.keyboard.press('f');
     await p.waitForFunction(()=>!document.fullscreenElement);
-    const samples=[0,10,13,16,24,48,70,97,102,117,140,156.42,157.5,163.9,168,198,203,211,238,247,253,275,288,296,302,326,344,362,378,394,406,425,434,445,458,471];
+    assert(await p.evaluate(()=>filmAssets['images/books/making.jpg']?.startsWith('data:image/jpeg;base64,')),
+      'Missing offline jacket for Critical Making in the Age of AI');
+    const samples=[0,10,13,16,24,48,70,97,102,117,140,156.42,157.5,163.9,168,198,203,211,238,247,253,275,288,296,302,326,344,362,378,394,406,425,434,435.5,437.4,438.75,439.5,445,458,471];
     for(const t of samples){
       await draw(t);
       const active=notes.findLast(([s])=>s<=t);
@@ -132,7 +135,7 @@ async function check(){
       const end=notes.find(([s])=>s>t)?.[0]??duration;
       assert.equal(await remote.locator('.active .remaining').innerText(),Math.ceil(end-t)+'s left');
       if(shots&&t===326)await remote.screenshot({path:path.join(shots,'presenter.png')});
-      if(shots&&[0,16,102,198,211,296,326,378,458,471].includes(t))await shot('cue-'+t);
+      if(shots&&[0,16,102,198,211,296,326,378,437.4,439.5,458,471].includes(t))await shot('cue-'+t);
     }
     await draw(480);
     assert.equal(await p.locator('#play').getAttribute('aria-label'),'Replay');
@@ -146,6 +149,8 @@ async function check(){
     await shot('portrait');
     await draw(78);
     await shot('portrait-logo');
+    await draw(437.4);
+    await shot('portrait-critical-making');
     await p.setViewportSize({width:1280,height:800});
     await draw(0);
     await shot('landscape');
